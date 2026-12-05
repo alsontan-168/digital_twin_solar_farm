@@ -52,7 +52,7 @@ before(async () => {
       return body().then((b) => {
         rewinds.push(b); demo = {...demo, status: 'rewinding'};
         setTimeout(() => {
-          demo = {...demo, status: 'running', last: {checkpoint: b.checkpoint, saved_as: 'run-20261205-101500'}};
+          demo = {...demo, status: 'running', last: {checkpoint: b.checkpoint, at: '2026-12-05T02:00:00.000Z'}};
           playback = {time: '2026-12-05T09:45:00+08:00', paused: true, speed: 1};
           incidents = [incidents[0]]; feed = [];
         }, 700);
@@ -104,10 +104,10 @@ test('the sidebar lists the storylines and the dust story shows its steps and wh
 test('Play and Pause drive the farm clock', async () => {
   reset();
   const page = await openStory('dust');
-  await page.getByRole('button', {name: 'Play 4×'}).click();
-  await page.getByRole('button', {name: 'Pause'}).waitFor();
-  await page.getByRole('button', {name: 'Pause'}).click();
-  await page.getByRole('button', {name: 'Play 4×'}).waitFor();
+  await page.getByRole('button', {name: 'Run live at 4×'}).click();
+  await page.getByRole('button', {name: 'Pause live farm'}).waitFor();
+  await page.getByRole('button', {name: 'Pause live farm'}).click();
+  await page.getByRole('button', {name: 'Run live at 4×'}).waitFor();
   assert.deepEqual(clockCalls, [{speed: 4, paused: false}, {paused: true}]);
   await page.close();
 });
@@ -116,14 +116,13 @@ test('Restart from 09:45 asks first, rewinds the whole farm, then shows it at 09
   reset();
   const page = await openStory('dust');
   await page.getByRole('button', {name: 'Restart from 09:45'}).click();
-  await page.locator('#stConfirm').getByText(/saved first/).waitFor();
+  await page.locator('#stConfirm').getByText(/discards live progress/).waitFor();
   await page.locator('#stConfirm').getByRole('button', {name: 'Cancel'}).click();
   assert.equal(rewinds.length, 0);
   await page.getByRole('button', {name: 'Restart from 09:45'}).click();
   await page.locator('#stConfirm').getByRole('button', {name: 'Restart the farm'}).click();
   await page.locator('#stStatus').getByText(/Rewinding/).waitFor();
-  await page.locator('#stStatus').getByText(/Back at 09:45/).waitFor({timeout: 10000});
-  assert.match(await page.locator('#stStatus').innerText(), /run-20261205-101500/);
+  await page.locator('#stStatus').getByText('Back at 09:45, paused.').waitFor({timeout: 10000});
   await page.locator('#stFarm').getByText('5 Dec · 09:45').waitFor({timeout: 10000});
   assert.deepEqual(rewinds, [{checkpoint: 'main-0945'}]);
   await page.close();
@@ -199,5 +198,39 @@ test('leaving the story page stops a running replay', async () => {
   await page.locator('#stFeed li').first().waitFor();
   await page.click('#tabs button[data-tab=overview]');
   await page.waitForFunction(() => document.getElementById('tfarm').contentWindow.got.at(-1).action === 'stop');
+  await page.close();
+});
+
+test('Cracked Panel replays through the technician visit without advancing the live farm', async () => {
+  reset();
+  const page = await openStory('crack', {replaySpeed: 15});
+  await page.getByRole('button', {name: /Play the story/}).click();
+  await page.getByRole('button', {name: 'Replay again'}).waitFor({timeout: 10000});
+  const events = (await farmGot(page)).filter((m) => m.action === 'event').map((m) => m.ev);
+  assert.equal(events[0].incident_id, 'INC-0001');
+  assert.equal(events.at(-1).type, 'vendor_ticket.visit');
+  assert.equal(events.at(-1).data.status, 'technician_arrived');
+  assert.deepEqual(clockCalls, []);
+  assert.deepEqual(rewinds, []);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test('Play all stories finishes the two recordings and the seven-case walkthrough within three minutes', async () => {
+  reset();
+  const page = await openStory('dust', {replaySpeed: 15});
+  const all = page.getByRole('button', {name: /Play all stories/});
+  const [, minutes, seconds] = /([0-9]+):([0-9]{2})/.exec(await all.innerText());
+  assert.ok(Number(minutes) * 60 + Number(seconds) <= 180);
+  await all.click();
+  await page.getByText('Case 7 of 7', {exact: false}).waitFor({timeout: 15000});
+  await page.getByRole('button', {name: 'Replay again'}).waitFor();
+  const events = (await farmGot(page)).filter((m) => m.action === 'event').map((m) => m.ev);
+  assert.equal(events[0].incident_id, 'INC-0002');
+  assert.ok(events.some((e) => e.type === 'incident.updated' && e.data.status === 'resolved'));
+  assert.equal(events.at(-1).type, 'vendor_ticket.visit');
+  assert.deepEqual(clockCalls, []);
+  assert.deepEqual(rewinds, []);
+  assert.deepEqual(page.errors, []);
   await page.close();
 });

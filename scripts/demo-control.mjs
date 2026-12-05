@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 // Demo supervisor: runs the farm platform and the agents backend for a demo, and rewinds them to a saved
 // checkpoint on request, so Helio can offer "Restart from 09:45". The platform's clock only moves forward
-// ("Backward time requires a reset"), so a rewind is: save the current run, stop the agents, stop the platform,
-// restore the joint checkpoint (scripts/vsf-checkpoint.mjs), start the platform, start the agents.
+// ("Backward time requires a reset"), so a rewind stops both services, restores the joint checkpoint
+// (scripts/vsf-checkpoint.mjs) and starts both services again.
 //
 //   node scripts/demo-control.mjs
 //
@@ -17,14 +17,15 @@
 //
 // It listens on 127.0.0.1 only. Reach it through the gateway (/demo/*), which refuses changes from other websites.
 // It reads no credentials itself and prints no tokens.
-import { spawn, spawnSync } from 'node:child_process';
+import { execFile, spawn } from 'node:child_process';
 import { createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync } from 'node:fs';
 import http from 'node:http';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
-const stamp = (d) => d.toISOString().replace(/\D/g, '').slice(0, 14).replace(/^(\d{8})/, '$1-');
+const runFile = promisify(execFile);
 
 /** The rewind sequence and its state. `ops` does the work; tests pass fakes. */
 export function createDemoControl(ops, { now = () => new Date() } = {}) {
@@ -33,21 +34,19 @@ export function createDemoControl(ops, { now = () => new Date() } = {}) {
     state: () => ({ status, error, last }),
     checkpoints: () => ops.checkpoints(),
     async rewind(name) {
-      if (status === 'rewinding') throw Object.assign(new Error('The farm is already rewinding.'), { status: 409 });
       const known = await ops.checkpoints();
+      if (status === 'rewinding') throw Object.assign(new Error('The farm is already rewinding.'), { status: 409 });
       if (!NAME.test(String(name)) || !known.some((c) => c.name === name)) {
         throw Object.assign(new Error(`No such checkpoint: ${name}`), { status: 404 });
       }
       status = 'rewinding'; error = null;
-      const savedAs = `run-${stamp(now())}`;
       try {
         await ops.stopApp();
         await ops.stopPlatform();
-        await ops.save(savedAs);
         await ops.restore(name);
         await ops.startPlatform();
         await ops.startApp();
-        status = 'running'; last = { checkpoint: name, saved_as: savedAs, at: now().toISOString() };
+        status = 'running'; last = { checkpoint: name, at: now().toISOString() };
       } catch (exc) {
         status = 'failed'; error = String(exc.message || exc);
         // bring the farm and the agents back on whatever databases are there, so the demo is not left down
@@ -121,11 +120,14 @@ function liveOps(env) {
     const timer = setTimeout(() => { try { process.kill(-child.pid, 'SIGKILL'); } catch { /* gone */ } }, 20_000);
     await gone; clearTimeout(timer);
   }
-  const checkpoint = (...args) => {
-    const r = spawnSync(process.execPath, [join(root, 'scripts', 'vsf-checkpoint.mjs'), ...args, '--dir', cfg.dir,
-      '--platform-database', cfg.platformDb, '--agents-database', cfg.appDb,
-      '--app-url', `http://127.0.0.1:${cfg.appPort}`], { cwd: root, encoding: 'utf8' });
-    if (r.status !== 0) throw new Error((r.stderr || r.stdout || 'vsf-checkpoint failed').trim().split('\n').pop());
+  const restore = async (name) => {
+    try {
+      await runFile(process.execPath, [join(root, 'scripts', 'vsf-checkpoint.mjs'), 'restore', name, '--yes', '--dir', cfg.dir,
+        '--platform-database', cfg.platformDb, '--agents-database', cfg.appDb,
+        '--app-url', `http://127.0.0.1:${cfg.appPort}`], { cwd: root });
+    } catch (err) {
+      throw new Error((err.stderr || err.stdout || 'vsf-checkpoint failed').trim().split('\n').pop());
+    }
   };
   return {
     async checkpoints() {
@@ -140,11 +142,10 @@ function liveOps(env) {
     },
     stopApp: () => stop('app'),
     stopPlatform: () => stop('platform'),
-    save: async (name) => checkpoint('save', name),
-    restore: async (name) => checkpoint('restore', name, '--yes'),
+    restore,
     startPlatform: () => start('platform', 'npm', ['run', '-s', 'vsf:serve', '--', '--data-dir', cfg.dataDir, '--scenario', cfg.scenario,
       '--database', cfg.platformDb, '--credentials', cfg.credentials, '--port', String(cfg.platformPort)],
-    { VSF_CLOCK_START: cfg.clockStart },
+    { VSF_CLOCK_START: cfg.clockStart, VSF_GRACEFUL_SHUTDOWN_SECONDS: '2' },
     async () => (await getJson(`http://127.0.0.1:${cfg.platformPort}/health`))?.status === 'ready'),
     startApp: () => start('app', 'uv', ['run', '--locked', 'uvicorn', 'backend.api:app', '--host', '127.0.0.1', '--port', String(cfg.appPort), '--workers', '1'],
       { SOLAR_VSF_URL: `http://127.0.0.1:${cfg.platformPort}`, SOLAR_VSF_CREDENTIALS_FILE: cfg.credentials, SOLAR_DB_PATH: cfg.appDb },

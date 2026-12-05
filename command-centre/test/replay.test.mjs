@@ -54,3 +54,27 @@ test("an approval toast names the decision, whether the platform sends it as tex
   assert.equal(decisionOf({ decision: { decision: 'reject' } }), 'rejected');
   assert.equal(decisionOf({}), '');
 });
+
+test('a cracked-panel replay highlights its module and sends the technician arrival to the farm scene', () => {
+  const { store, seen, replay } = setup();
+  const target = 'INV-12.PV03.M14';
+  replay.start();
+  replay.event(ev('incident.created', { targets: [target] }, 'INC-0001'));
+  assert.deepEqual(store.incidents[0].targets, [target]);
+  replay.event(ev('vendor_ticket.visit', { target, status: 'technician_arrived' }, 'INC-0001'));
+  assert.ok(seen.some(([type, event]) => type === 'ev:field.visit' && event.data.target === target));
+  replay.stop();
+});
+
+test('live platform events are held while a replay runs, so they cannot move the replayed scene', async () => {
+  const { liveHeld } = await import('../src/shared/replay.js');
+  const { replay } = setup();
+  assert.equal(liveHeld(), false);
+  replay.start();
+  assert.equal(liveHeld(), true);
+  replay.stop();
+  assert.equal(liveHeld(), false);
+  const fs = await import('node:fs');
+  const sse = fs.readFileSync(new URL('../src/shared/sse.js', import.meta.url), 'utf8');
+  assert.match(sse, /function handle\(raw, namedType\) \{\n  if \(liveHeld\(\)\) return;/);
+});

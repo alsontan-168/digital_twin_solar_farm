@@ -22,14 +22,14 @@ export const STORIES = {
   crack: {
     id: 'crack', title: 'Cracked panel', where: 'INV-12 · PV03 · panel 14', tag: 'Side story',
     summary: 'One panel slowly loses power and runs hotter, too little to show on its string. The daily panel check flags it; '
-      + 'the agents inspect it with a thermal drone and hand it to the vendor under warranty, without calling the crack confirmed.',
+      + 'the agents inspect it with a thermal drone and ask the vendor to assess it on site.',
     match: (t) => t === 'INV-12.PV03.M14',
     steps: [
       {at: '09:45', title: 'Daily panel check flags panel 14 (64% power, +18 °C)', who: 'Platform Engineer', reached: (inc) => Boolean(inc)},
       {at: '≈11:06', title: 'Thermal drone finds a hotspot', who: 'Field Ops Manager', reached: (inc, feed) => has(feed, 'task_completed', /drone/i)},
-      {at: '≈11:06', title: 'Vendor warranty ticket opened', who: 'Field Ops Manager', reached: (inc, feed) => has(feed, 'ticket_opened')},
-      {at: '≈15:06', title: 'Vendor schedules a technician', who: 'Field Ops Manager', reached: (inc, feed) => feed.some((i) => /visit_scheduled|scheduled a .*visit/i.test(i.text || ''))},
-      {at: '6 Dec 14:00', title: 'Technician visit', who: 'Vendor', reached: (inc) => ['resolved', 'closed'].includes(inc?.status)},
+      {at: '≈11:06', title: 'Vendor service ticket opened', who: 'Field Ops Manager', reached: (inc, feed) => has(feed, 'ticket_opened')},
+      {at: '≈15:06', title: 'Vendor schedules a technician', who: 'Vendor', reached: (inc, feed) => has(feed, 'ticket_scheduled') || feed.some((i) => /visit_scheduled|scheduled a .*visit/i.test(i.text || ''))},
+      {at: '6 Dec 14:00', title: 'Technician visit', who: 'Vendor', reached: (inc, feed) => has(feed, 'technician_arrived') || ['resolved', 'closed'].includes(inc?.status)},
     ],
   },
   history: {
@@ -110,6 +110,7 @@ export function replayChat(events) {
       const verdict = d.decision.decision === 'approve' ? 'Approved' : 'Rejected';
       out.push({seq: e.seq, time: e.time, agent: d.decision.by, to: null, kind: 'approval', text: `${verdict}: ${d.decision.comment || d.summary || ''}`.trim()});
     }
+    if (e.type === 'vendor_ticket.visit') out.push({seq: e.seq, time: e.time, agent: 'vendor', kind: 'result', text: 'The technician arrived to assess panel 14. The service case stayed open.'});
   }
   return out;
 }
@@ -125,6 +126,9 @@ export function replayState(events) {
     if (e.type === 'anomaly.detected') incident.targets = d.targets || [];
     if (e.type === 'incident.updated' && d.status) incident.status = d.status;
     if (e.type === 'task.completed') feed.push({incident_id: e.incident_id, kind: 'task_completed', text: `${(d.type || '').replace('_', ' ')} ${d.task_id || ''}`.replace('robot cleaning', 'robot cleaning clean')});
+    if (e.type === 'vendor_ticket.created') feed.push({incident_id: e.incident_id, kind: 'ticket_opened'});
+    if (e.type === 'vendor_ticket.reply' && d.status === 'visit_scheduled') feed.push({incident_id: e.incident_id, kind: 'ticket_scheduled'});
+    if (e.type === 'vendor_ticket.visit') feed.push({incident_id: e.incident_id, kind: 'technician_arrived'});
     if (e.type === 'approval.decided') feed.push({incident_id: e.incident_id, kind: 'approval_decided', text: d.summary || ''});
   }
   return {incident, feed};

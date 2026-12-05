@@ -1,5 +1,4 @@
-// The demo supervisor: rewinding the farm means saving the current run, stopping the agents and the platform,
-// restoring a checkpoint and starting both again, in that order, one rewind at a time.
+// The demo supervisor restores the farm and agents from a checkpoint, one rewind at a time.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createDemoControl, demoServer } from './demo-control.mjs';
@@ -21,13 +20,13 @@ function fakes({ failOn } = {}) {
 }
 const NOW = () => new Date('2026-12-05T10:00:07Z');
 
-test('a rewind saves the current run, then stops, restores and restarts in order', async () => {
-  const { calls, ops } = fakes();
+test('a rewind restores the checkpoint without archiving the current run', async () => {
+  const { calls, ops } = fakes({ failOn: 'save' });
   const control = createDemoControl(ops, { now: NOW });
   await control.rewind('main-0945');
-  assert.deepEqual(calls, ['stopApp', 'stopPlatform', 'save run-20261205-100007', 'restore main-0945', 'startPlatform', 'startApp']);
+  assert.deepEqual(calls, ['stopApp', 'stopPlatform', 'restore main-0945', 'startPlatform', 'startApp']);
   assert.equal(control.state().status, 'running');
-  assert.equal(control.state().last.saved_as, 'run-20261205-100007');
+  assert.deepEqual(control.state().last, {checkpoint: 'main-0945', at: NOW().toISOString()});
 });
 
 test('only a listed checkpoint can be restored', async () => {
@@ -49,6 +48,15 @@ test('a second rewind while one is running is refused', async () => {
   await assert.rejects(control.rewind('main-0945'), /already rewinding/);
   release(); await first;
   assert.equal(control.state().status, 'running');
+});
+
+test('two simultaneous rewind requests only restore once', async () => {
+  const { calls, ops } = fakes();
+  const control = createDemoControl(ops);
+  const results = await Promise.allSettled([control.rewind('main-0945'), control.rewind('main-0945')]);
+  assert.equal(results[0].status, 'fulfilled');
+  assert.equal(results[1].reason.status, 409);
+  assert.equal(calls.filter((call) => call === 'restore main-0945').length, 1);
 });
 
 test('a failed step is reported and the servers are started again', async () => {
@@ -78,8 +86,8 @@ test('the HTTP side lists checkpoints and starts a rewind', async () => {
     const r = await fetch(`${base}/demo/rewind`, { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ checkpoint: 'main-0945' }) });
     assert.equal(r.status, 202);
-    for (let i = 0; i < 50 && calls.length < 6; i += 1) await new Promise((res) => setTimeout(res, 10));
-    assert.equal(calls.at(-1), 'startApp');
+    for (let i = 0; i < 50 && calls.length < 5; i += 1) await new Promise((res) => setTimeout(res, 10));
+    assert.deepEqual(calls, ['stopApp', 'stopPlatform', 'restore main-0945', 'startPlatform', 'startApp']);
     const bad = await fetch(`${base}/demo/rewind`, { method: 'POST', headers: { 'content-type': 'application/json' },
       body: JSON.stringify({ checkpoint: 'nope' }) });
     assert.equal(bad.status, 404);

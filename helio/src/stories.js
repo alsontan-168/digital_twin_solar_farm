@@ -1,19 +1,29 @@
 // Helio · Storylines: a story plays over the live 3D farm. A glass bar on top holds the story and its controls, the
 // script ticks on the left and the agents talk on the right, while the farm underneath shows them walking, the drone
-// and the robot. "Play the story" replays the recorded run of that story (helio/src/replays, exported from the
-// agents' database) into the farm in about a minute; the live controls drive the platform clock, and
+// and the robot. "Play the story" plays recorded farm events or walks through the historical cases.
+// The live controls drive the platform clock, and
 // "Restart from 09:45" asks the demo supervisor (behind the gateway's /demo/*) to rewind the farm and the agents.
 import CSS from './stories.css';
 import DUST from './replays/dust-2026-12-05.json';
-import {STORIES, incidentFor, stepsReached, storyFeed, replayPlan, replayChat, replayState} from './story.js';
+import CRACK from './replays/cracked-panel-2026-12-05.json';
+import {STORIES, STORY_ORDER, incidentFor, stepsReached, storyFeed, replayPlan, replayChat, replayState} from './story.js';
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const NAMES = {pe: 'Platform Engineer', ops: 'Field Ops Manager', mgr: 'Farm Manager'};
-const SHORT = {pe: 'PE', ops: 'OPS', mgr: 'FM'};
+const NAMES = {pe: 'Platform Engineer', ops: 'Field Ops Manager', mgr: 'Farm Manager', vendor: 'Vendor'};
+const SHORT = {pe: 'PE', ops: 'OPS', mgr: 'FM', vendor: 'V'};
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const START = 'main-0945';
-const REPLAYS = {dust: DUST};
+const RECORDINGS = {dust: DUST, crack: CRACK};
+const CASE_MS = 3500;
+const TRANSITION_MS = 3000;
+const PLANS = {
+  dust: replayPlan(DUST.events),
+  crack: replayPlan(CRACK.events),
+  history: Array.from({length: STORIES.history.cases.length + 1}, (_, i) => ({at: i * CASE_MS})),
+};
+export const demoSeconds = Math.ceil((STORY_ORDER.reduce((total, id) => total + PLANS[id].at(-1).at, 0)
+  + (STORY_ORDER.length - 1) * TRANSITION_MS) / 1000);
 const S = {mounted: false, id: 'dust', timer: null, playback: null, incidents: [], feed: [], demo: undefined, confirm: false, asked: false, busy: false};
 // the replay running now: its plan, how many events the farm has been sent, and when it started
 let R = null;
@@ -47,27 +57,39 @@ async function refresh() {
 }
 
 /* ---------- replay ---------- */
-function playReplay() {
-  const rec = REPLAYS[S.id]; if (!rec) return;
+function playReplay(onFinish) {
+  const rec = RECORDINGS[S.id];
   stopReplay({quiet: true});
+  S.confirm = false;
   const speed = Number(window.__replaySpeed) || 1;
-  R = {rec, plan: replayPlan(rec.events), sent: 0, t0: performance.now(), speed, done: false, tick: null};
-  toFarm({action: 'start'});
+  R = {rec, plan: PLANS[S.id], sent: 0, t0: performance.now(), speed, done: false, tick: null, onFinish};
+  if (rec) toFarm({action: 'start'});
   step();
+}
+export function playAllStories(selectStory) {
+  const play = (index) => {
+    selectStory(STORY_ORDER[index]);
+    playReplay(index + 1 < STORY_ORDER.length ? () => play(index + 1) : undefined);
+  };
+  play(0);
 }
 function step() {
   if (!R) return;
   const elapsed = (performance.now() - R.t0) * R.speed;
   let moved = false;
-  while (R.sent < R.plan.length && R.plan[R.sent].at <= elapsed) { toFarm({action: 'event', ev: R.plan[R.sent].ev}); R.sent += 1; moved = true; }
+  while (R.sent < R.plan.length && R.plan[R.sent].at <= elapsed) {
+    if (R.rec) toFarm({action: 'event', ev: R.plan[R.sent].ev});
+    R.sent += 1; moved = true;
+  }
   if (R.sent >= R.plan.length) R.done = true;
   if (moved || R.done) render();
   if (!R.done) R.tick = setTimeout(step, 80);
+  else if (R.onFinish) R.tick = setTimeout(R.onFinish, TRANSITION_MS / R.speed);
 }
 function stopReplay({quiet = false} = {}) {
   if (!R) return;
+  if (R.rec) toFarm({action: 'stop'});
   clearTimeout(R.tick); R = null;
-  toFarm({action: 'stop'});
   if (!quiet) { render(); refresh(); }
 }
 /** Helio calls this when another tab is opened: a replay only runs while its story is on screen. */
@@ -76,42 +98,39 @@ export function leaveStory() { stopReplay({quiet: true}); clearInterval(S.timer)
 /* ---------- view ---------- */
 function liveControls() {
   const p = S.playback, running = p && !p.paused;
-  const ready = S.demo && S.demo.status !== 'rewinding';
-  return `${running ? '<button type="button" class="st-btn" data-clock="pause">Pause</button>'
-    : '<button type="button" class="st-btn" data-clock="play">Play 4×</button>'}
+  const ready = S.demo?.status !== 'rewinding' && S.demo?.checkpoints?.some(({name}) => name === START);
+  return `${running ? '<button type="button" class="st-btn" data-clock="pause">Pause live farm</button>'
+    : '<button type="button" class="st-btn" data-clock="play">Run live at 4×</button>'}
     <button type="button" class="st-btn" id="stRestart" ${ready && !S.busy ? '' : 'disabled'}>Restart from 09:45</button>`;
 }
 function bar(story) {
-  const rec = REPLAYS[story.id];
-  const shown = R ? R.plan.slice(0, R.sent).map((p) => p.ev) : null;
-  const time = R ? (shown.length ? shown.at(-1).time : R.rec.events[0].time) : S.playback?.time;
+  const time = R?.rec ? (R.plan[R.sent - 1]?.ev.time || R.rec.events[0].time) : S.playback?.time;
   const running = !R && S.playback && !S.playback.paused;
-  const mode = R ? `<small>Replay of the ${esc(farmTime(R.rec.recorded + 'T00:00').split(' · ')[0])} run</small>`
+  const mode = R?.rec ? `<small>Replay of the ${esc(farmTime(R.rec.recorded + 'T00:00').split(' · ')[0])} run</small>`
     : `<small>${S.playback ? (running ? `live · playing ${esc(S.playback.speed)}×` : 'live · paused') : 'farm offline'}</small>`;
   const progress = R ? Math.round((R.sent / R.plan.length) * 100) : 0;
   let ctl;
-  if (R && !R.done) ctl = '<button type="button" class="st-btn" data-replay="stop">Back to live</button>';
-  else if (R) ctl = '<button type="button" class="st-btn pri" data-replay="play">Replay again</button><button type="button" class="st-btn" data-replay="stop">Back to live</button>';
-  else ctl = `${rec ? `<button type="button" class="st-btn pri" data-replay="play">▶ Play the story · ${Math.round(replayPlan(rec.events).at(-1).at / 1000)} s</button>` : ''}${story.steps.length ? liveControls() : ''}`;
+  if (R) ctl = `${R.done && !R.onFinish ? '<button type="button" class="st-btn pri" data-replay="play">Replay again</button>' : ''}<button type="button" class="st-btn" data-replay="stop">${story.cases ? 'Back to cases' : 'Back to live'}</button>`;
+  else ctl = `<button type="button" class="st-btn pri" data-replay="play">▶ ${story.cases ? 'Play the walkthrough' : 'Play the story'} · ${Math.ceil(PLANS[story.id].at(-1).at / 1000)} s</button>${story.steps.length ? liveControls() : ''}`;
   return `<header class="st-bar"><div class="st-title"><span class="st-tag">${esc(story.tag)}</span><h1>${esc(story.title)}</h1><span class="st-where">${esc(story.where)}</span></div>
     ${story.steps.length ? `<div class="st-farm" id="stFarm"><span class="st-dot" data-on="${Boolean(R && !R.done) || running}"></span><b>${esc(farmTime(time))}</b>${mode}</div>` : ''}
     <div class="st-ctl">${ctl}</div>${R ? `<i class="st-progress" style="--p:${progress}%"></i>` : ''}</header>`;
 }
 function status() {
-  if (R) return '';
+  if (R || STORIES[S.id].cases) return '';
   const d = S.demo;
   if (d === null) return '<p class="st-note">Restart needs the demo supervisor behind the gateway (<code>node scripts/demo-control.mjs</code>). Play and Pause still work.</p>';
   if (!d) return '';
-  if (d.status === 'rewinding') return '<p class="st-note busy">Rewinding… saving this run, then restarting the farm and the agents at 09:45.</p>';
+  if (d.status === 'rewinding') return '<p class="st-note busy">Rewinding the live farm and agents to 09:45…</p>';
   if (d.status === 'failed') return `<p class="st-note bad">The rewind failed: ${esc(d.error)}. The farm and the agents were started again on what was there.</p>`;
-  if (S.asked && d.last) return `<p class="st-note ok">Back at 09:45, paused. The previous run was saved as <code>${esc(d.last.saved_as)}</code>.</p>`;
+  if (!d.checkpoints?.some(({name}) => name === START)) return '<p class="st-note">There is no 09:45 checkpoint to restore.</p>';
+  if (S.asked && d.last) return '<p class="st-note ok">Back at 09:45, paused.</p>';
   return '';
 }
 function confirmBox() {
   if (!S.confirm) return '';
   return `<div class="st-confirm" id="stConfirm" role="alertdialog" aria-label="Restart the farm">
-    <p><b>Restart the whole farm at 5 Dec 09:45?</b> Every story, chat and incident goes back to the saved start, for everyone watching.
-    This run is saved first, so it can be brought back.</p>
+    <p><b>Restart the whole farm at 5 Dec 09:45?</b> This discards live progress, chats and incidents since 09:45 for everyone watching.</p>
     <div><button type="button" class="st-btn pri" data-rewind="yes">Restart the farm</button><button type="button" class="st-btn" data-rewind="no">Cancel</button></div></div>`;
 }
 function talkItem(i, fresh) {
@@ -121,8 +140,12 @@ function talkItem(i, fresh) {
 }
 function panels(story) {
   if (story.cases) {
-    return `<section class="st-card st-left" id="stScript"><h2>The seven earlier cases</h2><p class="st-sum">${esc(story.summary)}</p><ol class="st-cases" id="stCases">${story.cases.map(([when, what, fix, lesson]) =>
-      `<li><span class="st-when">${esc(when)}</span><div><b>${esc(what)}</b><small>${esc(fix)} · ${esc(lesson)}</small></div></li>`).join('')}</ol></section>`;
+    const active = R ? Math.min(R.sent - 1, story.cases.length - 1) : -1;
+    const detail = story.cases[active];
+    return `<section class="st-card st-left" id="stScript"><h2>The seven earlier cases</h2><p class="st-sum">${esc(story.summary)}</p><ol class="st-cases" id="stCases">${story.cases.map(([when, what, fix, lesson], i) =>
+      `<li${i === active ? ' aria-current="step"' : ''}><span class="st-when">${esc(when)}</span><div><b>${esc(what)}</b><small>${esc(fix)} · ${esc(lesson)}</small></div></li>`).join('')}</ol></section>
+      ${detail ? `<section class="st-card st-right" id="stCaseDetail"><h2>${esc(detail[0])} · Case ${active + 1} of ${story.cases.length}</h2>
+        <h3>${esc(detail[1])}</h3><p>${esc(detail[2])}</p><p>${esc(detail[3])}</p></section>` : ''}`;
   }
   let inc, reached, said;
   if (R) {
@@ -132,7 +155,7 @@ function panels(story) {
     inc = incidentFor(story, S.incidents); reached = stepsReached(story, inc, S.feed); said = storyFeed(S.feed, inc?.incident_id);
   }
   const next = reached.indexOf(false);
-  const empty = R ? 'The alarm is about to go off…' : inc ? 'Nothing said about this case yet.' : 'The agents have not started on this story yet. Press ▶ Play the story to watch the recorded run.';
+  const empty = R ? 'The case is opening…' : inc ? 'Nothing said about this case yet.' : 'Watch the recorded run with Play the story.';
   return `<section class="st-card st-left" id="stScript"><h2>The script</h2>
       <p class="st-inc">${inc ? `<code>${esc(inc.incident_id)}</code> · ${esc(String(inc.status).replace(/_/g, ' '))}` : 'No incident yet'}</p>
       <ol class="st-steps" id="stSteps">${story.steps.map((s, i) => `<li${i === next ? ' class="next"' : ''}>

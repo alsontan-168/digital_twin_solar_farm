@@ -539,6 +539,7 @@ function routeTo(a, p) {
 }
 async function doHandoff(fromId, toId, summary, quick) {
   const A = AGENTS[fromId], B = AGENTS[toId]; if (!A || !B) return;
+  const gen = sceneGen;
   // at high replay speed or with a backlog, skip the walk so the scene keeps up with the platform
   const k = Math.max(replayPace, Math.min(3, (clock.speed || 60) / 60));
   for (const x of [A, B]) x.speed = 3.4 * k;
@@ -549,10 +550,12 @@ async function doHandoff(fromId, toId, summary, quick) {
   }
   setStatus(A, 'walk', `Handing over to ${B.name}`);
   await routeTo(A, NEAR(A, B));
+  if (gen !== sceneGen) return;
   face(A, B); face(B, A);
   setStatus(A, 'talk', `Talking to ${B.name}`); setStatus(B, 'talk', `Listening to ${A.name}`);
   say(A, summary.length > 110 ? summary.slice(0, 107) + '…' : summary, 4);
   await sleep(4);
+  if (gen !== sceneGen) return;
   face(A, null); face(B, null);
   setStatus(B, 'think', B.task);
   setStatus(A, 'walk', 'Back to base');
@@ -624,7 +627,11 @@ bus.on('ev:alarm.cleared', (ev) => toast(`alarm cleared · ${ev.data.device_id} 
 bus.on('ev:ticket.updated', (ev) => toast(`Vendor ticket ${ev.data.ticket_id} · ${ev.data.status}${ev.data.text ? ': ' + ev.data.text : ''}`));
 bus.on('ev:field.visit', (ev) => {
   const d = ev.data;
-  if (d.status === 'arrived') { techShow((d.targets || [])[0] || 'INV-12.PV03.M14', `${d.who || 'Technician'} · ${rangeLabel([(d.targets || [''])[0].replace(/\.M\d+$/, '')])}`); toast(`field.visit · ${d.who || 'technician'} arrived`); }
+  if (d.status === 'arrived' || d.status === 'technician_arrived') {
+    const target = d.target || d.targets?.[0] || 'INV-12.PV03.M14';
+    techShow(target, `${d.who || 'Technician'} · ${rangeLabel([target.replace(/\.M\d+$/, '')])}`);
+    toast(`field.visit · ${d.who || 'technician'} arrived`);
+  }
   else { techHide(); toast(`field.visit · ${d.status}${d.result ? ' · ' + d.result : ''}`, 'ok'); }
 });
 bus.on('ev:isolation.updated', (ev) => toast(`Isolation ${ev.data.target || ''} · ${ev.data.status}`, ev.data.status === 'pending_approval' ? 'warn' : 'info'));
@@ -652,6 +659,7 @@ bus.on('store:assets', (list) => { // a page opened mid-task: show the drone or 
 });
 // load reasoning history of open incidents into the agent cards
 async function loadTraces() {
+  if (store.replaying) return;
   for (const inc of store.incidents || []) {
     try {
       const d = await api.incident(inc.incident_id);
@@ -668,7 +676,11 @@ async function loadTraces() {
 bus.on('store:incidents', loadTraces);
 bus.on('ev:field.visit', () => {});
 // a reset clears local scene state
+let sceneGen = 0; // a reset ends every walk and handoff in progress
 function resetScene() {
+  sceneGen += 1;
+  for (const id of Object.keys(chain)) { chain[id] = Promise.resolve(); pendingWalks[id] = 0; }
+  for (const a of agents) { if (a.arrive) a.arrive.res(); }
   for (const a of agents) { a.trace = []; a.bubble = null; a.path = []; a.arrive = null; a.lookAt = null; a.root.position.copy(a.home); a.yawNow = a.yawWant = a.yaw; renderBubble(a); }
   for (const k of Object.keys(confirmed)) delete confirmed[k];
   zone.visible = false; zoneEl.hidden = true; techHide();

@@ -3,13 +3,14 @@
 // Helio has no agents or story of its own: without the platform behind the gateway it says the agents are offline.
 import CSS from './helio.css';
 import {mountAgents,askAgent} from './agents.js';
-import {showStory,leaveStory} from './stories.js';
+import {showStory,leaveStory,playAllStories,demoSeconds} from './stories.js';
 import {STORIES,STORY_ORDER} from './story.js';
 
 const $=id=>document.getElementById(id);
 const boot=window.__boot||{step(){},done(){}};
 const S={tab:"overview",story:"dust",live:false};
 const ORIGIN=location.origin==="null"?"*":location.origin;
+const demoDuration=`${Math.floor(demoSeconds/60)}:${String(demoSeconds%60).padStart(2,"0")}`;
 
 const css=document.createElement("style");css.textContent=CSS;document.head.append(css);
 document.body.insertAdjacentHTML("beforeend",`<header id="top"><div class="logo"><svg width="28" height="28" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="6" fill="#f5b72a"/><g stroke="#f5b72a" stroke-width="2.4" stroke-linecap="round"><path d="M15 2.5V6M15 24v3.5M2.5 15H6M24 15h3.5M6.2 6.2l2.4 2.4M21.4 21.4l2.4 2.4M6.2 23.8l2.4-2.4M21.4 8.6l2.4-2.4"/></g></svg><span>Helio</span></div>
@@ -21,6 +22,7 @@ document.body.insertAdjacentHTML("beforeend",`<header id="top"><div class="logo"
 <p>Helio shows the farm and the solar-agents agents live, through the team gateway. Nothing is answering at <code>/health</code>.</p>
 <p>Start the platform backend, solar-agents and <code>npm run gateway</code> (see RUN_WITH_BACKEND.md in vsf-command-centre), then open Helio from the gateway, for example <code>http://127.0.0.1:8080/helio.html</code>.</p>
 <button type="button" id="retry" class="btn pri">Try again</button></section>`);
+$('stories').insertAdjacentHTML('beforeend',`<button type="button" id="playAllStories"><span>▶ Play all stories</span><small>${demoDuration}</small></button>`);
 
 /* ---------- sidebar ---------- */
 function setSidebar(open){
@@ -32,10 +34,14 @@ document.body.append($("sbtog"));   // outside the sliding panel, so it stays on
 setSidebar(false);
 
 /* ---------- live views ---------- */
+function syncFarmStory(f){
+  try{f.contentDocument?.body?.classList.toggle("story",S.tab==="story")}catch{}
+}
 function frame(id,src,title,style){
   if($(id))return $(id);
   const f=document.createElement("iframe");f.id=id;f.title=title;f.src=src;
   f.addEventListener("load",()=>{try{const st=f.contentDocument.createElement("style");st.textContent=style;f.contentDocument.head.append(st)}catch{}});
+  if(id==="tfarm")f.addEventListener("load",()=>syncFarmStory(f));
   document.body.append(f);return f;
 }
 function render(){
@@ -45,7 +51,8 @@ function render(){
   $("offline").hidden=S.live;
   if(!S.live)return;
   // Helio's Dashboard tab is the dashboard: hide the farm page's own shortcut to it; keep both titles clear of Helio's sidebar button
-  frame("tfarm","index.html","Live 3D solar farm","#dashCard,#dashView{display:none!important}#brand{left:72px!important}");
+  const farm=frame("tfarm","index.html","Live 3D solar farm","#dashCard,#dashView,body.story #ctrl{display:none!important}#brand{left:72px!important}");
+  syncFarmStory(farm);
   if(S.tab==="agents")mountAgents();
   if(S.tab==="story")showStory(S.story);else leaveStory();
   if(S.tab==="dashboard"){
@@ -54,6 +61,7 @@ function render(){
     if(known)try{f.contentWindow.postMessage({type:"vsf:dashboard-open"},ORIGIN)}catch{}
   }
 }
+function selectStory(id){S.tab="story";S.story=id;render()}
 addEventListener("message",e=>{
   if(e.origin!==location.origin||!e.data)return;
   if(e.data.type==="vsf:dashboard-close"){S.tab="overview";render()}
@@ -64,8 +72,9 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.id==="sbtog"){setSidebar(!document.body.classList.contains("sbo"));return}
   if(b.id==="retry"){location.reload();return}
+  if(b.id==="playAllStories"&&S.live){playAllStories(selectStory);return}
   if(b.dataset.tab){S.tab=b.dataset.tab;render()}
-  if(b.dataset.story){S.tab="story";S.story=b.dataset.story;render()}
+  if(b.dataset.story)selectStory(b.dataset.story)
 });
 addEventListener("keydown",e=>{if(e.key==="Escape")setSidebar(false)});
 
