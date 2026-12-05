@@ -1,0 +1,53 @@
+.rm-trigger {
+  position:fixed; z-index:9999; width:56px; height:56px; display:grid; place-items:center;
+  padding:0; border-radius:15px; border:1px solid #ffffff30;
+  background:rgba(14,18,24,.8); color:#ffd28a; box-shadow:0 5px 18px #1013184d;
+  backdrop-filter:blur(14px); touch-action:none; cursor:grab; transition:opacity .2s;
+}
+.rm-trigger svg {width:25px;height:25px}
+.rm-trigger.idle:not(:hover):not(:focus-visible) {opacity:.55}
+.rm-trigger:focus-visible {outline:2px solid #ffc266;outline-offset:3px}
+.rm-dialog {
+  --signal:#ffc266; --ink:#eef1f4; --muted:#b9c3ce;
+  position:fixed; inset:0; width:100%; height:100%; max-width:none; max-height:none;
+  margin:0; border:0; padding:0; background:transparent; color:var(--ink); overflow:hidden;
+}
+.rm-dialog[open] {display:grid;place-items:center}
+.rm-dialog::backdrop {background:rgba(14,18,24,.38);backdrop-filter:blur(3px)}
+.rm-wheel {
+  width:min(96vw,88dvh,490px); aspect-ratio:1; position:relative;
+  user-select:none;touch-action:none;animation:rm-open .18s ease-out both;
+}
+.rm-wheel>svg {width:100%;height:100%;overflow:visible;display:block}
+.rm-bezel {fill:none;stroke:#dacdb188;pointer-events:none}
+.rm-wheel {filter:drop-shadow(0 9px 16px #11191466)}
+.rm-segment {cursor:pointer;animation:rm-in .16s backwards;animation-delay:var(--delay)}
+.rm-tile {transition:transform .12s ease-out}
+.rm-card {fill:url(#rm-metal);stroke:#68706d;stroke-width:.8}
+.rm-lip {fill:#adb6b4;opacity:.28;pointer-events:none}
+.rm-current {fill:#ffbf55;pointer-events:none}
+.rm-segment[aria-current=page] .rm-lip {fill:#e6a948;opacity:.85}
+.rm-segment text {fill:#edf0e9;font:600 14px Inter,system-ui,sans-serif;text-anchor:middle}
+.rm-segment svg {width:25px;height:25px;color:#dae0da}
+.rm-selected .rm-tile {transform:translate(var(--x),var(--y))}
+.rm-selected .rm-card {fill:url(#rm-amber);stroke:var(--signal);stroke-width:1.5}
+.rm-selected .rm-lip {fill:#ffca65;opacity:1}
+.rm-selected svg {color:#ffcf79}
+.rm-segment[aria-disabled=true] {cursor:default}
+.rm-segment[aria-disabled=true] text {fill:#b3bcba}
+.rm-segment[aria-disabled=true] svg {color:#97a39f}
+.rm-segment[aria-disabled=true] .rm-lip {fill:#94a5a1;opacity:.22}
+.rm-segment[aria-disabled=true].rm-selected .rm-card {fill:#303839;stroke:#b5c1bc}
+.rm-hub {
+  position:absolute;inset:30%;display:grid;align-content:center;justify-items:center;gap:3%;
+  border-radius:50%;border:1px solid #bdb39b88;pointer-events:none;
+  color:#f5b72a;background:radial-gradient(ellipse at 42% 29%,#343b39,#1c2527 60%,#141b1e);
+  box-shadow:inset 0 0 0 4px #141b1e,inset 0 0 0 5px #929b902e;
+}
+.rm-hub svg {width:42%;height:auto;filter:drop-shadow(0 2px 5px #e9a53e30)}
+.rm-hub b {color:#efece1;font:650 clamp(13px,2.5vmin,20px)/1.2 Inter,system-ui,sans-serif;letter-spacing:.17em;text-transform:uppercase;padding-left:.17em}
+.rm-indicator {transform-origin:0 0;transition:transform .12s ease-out;fill:var(--signal);pointer-events:none}
+.rm-dialog.closing .rm-wheel {opacity:0;transition:opacity .09s;animation:none}
+@keyframes rm-open {from{opacity:0;transform:scale(.93)}}
+@keyframes rm-in {from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.rm-dialog *,.rm-trigger{animation:none!important;transition:none!important}}

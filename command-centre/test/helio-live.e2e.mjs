@@ -65,19 +65,29 @@ test('live: Overview is the live 3D farm and the scripted story stays out of the
   await page.close();
 });
 
+async function openDashboard(page) {
+  // Exercise the menu without waiting for stable animation frames from software WebGL.
+  await page.evaluate(() => {
+    document.querySelector('.rm-trigger').click();
+    const label = document.querySelector('.rm-segment[aria-label="Dashboard"] text');
+    const box = label.getBoundingClientRect();
+    label.dispatchEvent(new MouseEvent('click', {
+      bubbles: true, clientX: box.left + box.width / 2, clientY: box.top + box.height / 2
+    }));
+  });
+}
+
 test('live: switching to Dashboard and back reopens the dashboard so it refreshes again', async () => {
   const page = await open();
   await page.goto(`${base}/helio.html`);
   await page.locator('iframe#tfarm').waitFor({ state: 'visible', timeout: 60000 });
   await page.waitForFunction(() => !document.querySelector('#boot'), null, { timeout: 90000 });
-  // tabs are switched from the page itself: in headless Chrome with software WebGL two 3D views make real
-  // pointer clicks very slow, and this test is about the messages between Helio and the dashboard
-  const openTab = (tab) => page.evaluate((t) => document.querySelector(`#tabs button[data-tab=${t}]`).click(), tab);
-  await openTab('dashboard');
+  await openDashboard(page);
   const dash = page.locator('iframe#tdash');
   await dash.waitFor({ state: 'visible', timeout: 60000 });
   assert.equal(await page.locator('iframe#tfarm').isVisible(), false);
-  const frame = page.frame({ url: /dashboard\.html$/ });
+  await dash.contentFrame().locator('#closeDash').waitFor({state:'attached', timeout:60000});
+  const frame = await (await dash.elementHandle()).contentFrame();
   // the page itself, not the 3D farm it embeds (that loads slowly with software WebGL)
   await frame.waitForLoadState('domcontentloaded');
   await frame.waitForFunction(() => !!document.querySelector('#closeDash'), null, { timeout: 60000 });
@@ -85,7 +95,7 @@ test('live: switching to Dashboard and back reopens the dashboard so it refreshe
   // the dashboard's "3D farm" button returns to Helio's Overview
   await frame.evaluate(() => document.querySelector('#closeDash').click());
   await page.locator('iframe#tfarm').waitFor({ state: 'visible', timeout: 90000 });
-  await openTab('dashboard');
+  await openDashboard(page);
   await dash.waitFor({ state: 'visible', timeout: 90000 });
   await page.waitForFunction(() => document.querySelector('#tdash').contentWindow.__got.includes('vsf:dashboard-open'), null, { timeout: 90000 });
   assert.deepEqual(page.errors, []);
@@ -116,7 +126,7 @@ test('Helio carries no agents of its own', () => {
 async function streamsWithDashboardOpen(page) {
   await page.goto(`${base}/helio.html`);
   await page.waitForFunction(() => !document.querySelector('#boot'), null, { timeout: 90000 });
-  await page.evaluate(() => document.querySelector('#tabs button[data-tab=dashboard]').click());
+  await openDashboard(page);
   await page.waitForFunction(() => { const d = document.querySelector('#tdash'); return d && d.contentDocument && d.contentDocument.querySelector('#mapFrame'); }, null, { timeout: 90000 });
   await page.waitForTimeout(5000);
   return openStreams;

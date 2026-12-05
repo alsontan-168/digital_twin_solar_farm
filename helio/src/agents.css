@@ -3,15 +3,11 @@
   font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
   background:linear-gradient(180deg,#46566e 0%,#7d6a5a 40%,#3a4a2c 72%,#1d2616 100%)}
 body.live[data-tab=agents] #agents{display:grid}
-/* Helio's sidebar floats over the page; here it would cover the agent list, so the tab moves aside while it is open */
-@media (min-width:900px){body.sbo #agents{left:280px}}
-#agents{transition:left .26s cubic-bezier(.2,.8,.2,1)}
-@media (prefers-reduced-motion:reduce){#agents{transition:none}}
 #agents button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 #agents :focus-visible{outline:2px solid #8fe33a;outline-offset:2px}
 
 /* conversation list (a div, not a nav: Helio pins every nav to the bottom right) */
-#agList{display:flex;flex-direction:column;gap:4px;padding:84px 10px 16px;background:rgba(14,18,24,.8);border-right:1px solid rgba(255,255,255,.09);overflow-y:auto;backdrop-filter:blur(18px)}
+#agList{display:flex;flex-direction:column;gap:4px;padding:16px 10px;background:rgba(14,18,24,.8);border-right:1px solid rgba(255,255,255,.09);overflow-y:auto;backdrop-filter:blur(18px)}
 #agList::before{content:"Agents";padding:0 10px 8px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:#8d918e}
 #agList button{display:flex;align-items:center;gap:12px;padding:10px;border-radius:14px;text-align:left;min-height:64px}
 #agList button:hover{background:rgba(255,255,255,.05)}
@@ -125,7 +121,7 @@ body.live[data-tab=agents] #agents{display:grid}
 @keyframes agpulse{50%{opacity:.35}}@keyframes agdot{0%,80%,100%{opacity:.3}40%{opacity:1}}
 @media (prefers-reduced-motion:reduce){.ag-live,.ag-running>i,.ag-dots i{animation:none}}
 @media (max-width:1180px){#agents{grid-template-columns:260px minmax(0,1fr)}.ag-side{display:none}}
-@media (max-width:760px){#agents{grid-template-columns:1fr;grid-template-rows:auto 1fr}#agList{flex-direction:row;padding:68px 8px 8px;overflow-x:auto}#agList::before{display:none}#agList .ag-li small,#agList .ag-meta{display:none}}
+@media (max-width:760px){#agents{grid-template-columns:1fr;grid-template-rows:auto 1fr}#agList{flex-direction:row;padding:8px;overflow-x:auto}#agList::before{display:none}#agList .ag-li small,#agList .ag-meta{display:none}}
 
 /* group panel: header with a ⋯ menu, then Needs you / Open / Closed */
 .ag-who-g{position:relative}

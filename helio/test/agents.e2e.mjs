@@ -124,8 +124,8 @@ async function openAgents(key = 'mgr') {
   page.errors = []; page.on('pageerror', (e) => page.errors.push(e.message));
   await page.goto(`${base}/helio.html`);
   await page.locator('#boot').waitFor({state: 'detached', timeout: 15000});
-  await page.click('#sbtog');
-  await page.click('#tabs button[data-tab=agents]');
+  await page.getByRole('button', {name:'Open quick menu'}).click();
+  await page.getByRole('button', {name:'Agents', exact:true}).locator('text').first().click();
   await page.locator('#agents').waitFor({state: 'visible'});
   if (key) await page.click(`#agList button[data-agent=${key}]`);
   return page;
@@ -137,7 +137,7 @@ test('the Agents tab lists the three agents and shows a run that stopped', async
   const page = await openAgents();
   assert.deepEqual(await page.locator('#agList button b').allTextContents(), ['Solar Operations', 'Farm Manager', 'Platform Engineer', 'Field Ops Manager']);
   await page.locator('#agLog').getByText('The evidence cannot name the fault yet.').waitFor();
-  assert.equal(await page.locator('#tabs button[data-tab=agents]').getAttribute('aria-current'), 'page');
+  assert.equal(await page.locator('body').getAttribute('data-tab'), 'agents');
   await page.getByText('Stopped · repeat guard').first().waitFor();
   assert.match(await page.locator('.ag-runs').innerText(), /Startup review[\s\S]*17 tool calls[\s\S]*Approval requested · INC-0002/);
   assert.deepEqual(page.errors, []);
@@ -198,7 +198,6 @@ test('the list, chat and profile sit side by side, left to right, in the window'
   // Live 2026-12-04: Helio's own nav rules pinned the agent list to the bottom right and pushed the chat off screen.
   runsRoute = true;
   const page = await openAgents();
-  await page.click('#sbtog'); // hide the sidebar, as when the tab is in use
   await page.waitForFunction(() => document.getElementById('agList').getBoundingClientRect().x === 0);
   const box = async (sel) => page.locator(sel).boundingBox();
   const [list, chat, side] = [await box('#agList'), await box('.ag-chat'), await box('#agSide')];
@@ -208,17 +207,15 @@ test('the list, chat and profile sit side by side, left to right, in the window'
   await page.close();
 });
 
-test('with the sidebar open the agent list moves aside instead of hiding under it', async () => {
-  runsRoute = true;
-  const page = await openAgents(); // sidebar still open
-  await page.waitForTimeout(400);
-  const list = await page.locator('#agList').boundingBox();
-  assert.equal(list.x, 280);
-  await page.click('#agList button[data-agent=ops]');
-  assert.equal(await page.locator('#agList button[aria-current=true] b').innerText(), 'Field Ops Manager');
+test('the quick menu overlays Agents without shifting the list', async () => {
+  const page = await openAgents();
+  await page.getByRole('button', {name:'Open quick menu'}).click();
+  await page.getByRole('button', {name:'Agents, current'}).waitFor();
+  assert.equal((await page.locator('#agList').boundingBox()).x, 0);
+  await page.keyboard.press('Escape');
+  await page.locator('.rm-dialog').waitFor({state:'hidden'});
   await page.close();
 });
-
 test('Settings is a grouped list whose rows open the soul, memory, tools and playbooks', async () => {
   runsRoute = true;
   const page = await openAgents();
