@@ -98,8 +98,14 @@ before(async () => {
         return req.on('end', () => {
           const sent = JSON.parse(body); posted = {role: m[1], ...sent};
           const id = `msg_${list.length + 1}`;
-          list.push(turn(id, sent.text, null));
-          setTimeout(() => { list[list.length - 1] = turn(id, sent.text, 'Plant healthy. **INC-0001** stays open; waiting on VT-0001.\n- No new work\n- Recheck at 15:06'); }, 600);
+          const entry = turn(id, sent.text, null);
+          Object.assign(entry.request, {actor_id: 'alice', mentions: sent.mentions, client_message_id: sent.client_message_id});
+          list.push(entry);
+          setTimeout(() => {
+            entry.reply = turn(id, sent.text, 'Plant healthy. **INC-0001** stays open; waiting on VT-0001.\n- No new work\n- Recheck at 15:06').reply;
+            entry.reply.actor_id = sent.mentions?.[0] || 'farm_manager';
+            entry.task.state = 'done';
+          }, 600);
           send(202, {message_id: id});
         });
       }
@@ -301,8 +307,16 @@ test('a group message goes to whoever Replies names', async () => {
   assert.equal(sent.role, 'group'); assert.deepEqual(sent.mentions, []);
   sent = await ask('Platform Engineer', 'Any anomaly?');
   assert.deepEqual(sent.mentions, ['platform_engineer']);
-  sent = await ask('All agents', 'Plan for INV-09?');
-  assert.deepEqual(sent.mentions, ['farm_manager', 'platform_engineer', 'field_ops_manager']);
+  await ask('All agents', 'Plan for INV-09?');
+  const replies = page.locator('#agLog [data-kind=reply]');
+  await replies.nth(4).waitFor();
+  assert.deepEqual((await replies.evaluateAll((posts) => posts.slice(2).map((post) => post.dataset.who))).sort(), ['mgr', 'ops', 'pe']);
+  const fresh = await openAgents(null);
+  await fresh.locator('#agLog [data-kind=reply]').nth(4).waitFor();
+  assert.equal(await fresh.locator('#agLog [data-kind=message]').filter({hasText:'Plan for INV-09?'}).count(), 1);
+  assert.deepEqual(chats.group.slice(2).map((entry) => entry.request.mentions[0]).sort(),
+    ['farm_manager', 'field_ops_manager', 'platform_engineer']);
+  await fresh.close();
   assert.deepEqual(page.errors, []);
   await page.close();
 });

@@ -101,7 +101,15 @@
    "data": {
     "agent": "pe",
     "kind": "observation",
-    "text": "PV07–PV12 (MPPTs 4–6) were at 80% of baseline for six consecutive comparable 5-minute samples (10:00–10:25 MYT); current was ~20% lower than the 12 normal peers at similar voltage, with INV-09 grid-connected, no reported limit or alarms, and no sign of clipping. EMI-01 measured 553.2 W/m² against a 607 W/m² clear-sky model, but no independent irradiance reference was available; estimated baseline loss was 3.3 kWh (MYR 1.00), and soiling leads but needs field confirmation against shading and electrical alternatives."
+    "text": "PV07–PV12 (MPPTs 4–6) were at 80% of baseline for six consecutive comparable 5-minute samples (10:00–10:25 MYT); current was ~20% lower than the 12 normal peers at similar voltage, with INV-09 grid-connected, no reported limit or alarms, and no sign of clipping. EMI-01 measured 553.2 W/m² against a 607 W/m² clear-sky model, but no independent irradiance reference was available; estimated baseline loss was 3.3 kWh (MYR 1.00), and soiling leads but needs field confirmation against shading and electrical alternatives.",
+    "plain": {
+     "title": "Six panel strings produced 20% less",
+     "points": [
+      "Six panel strings ran 20% below expected output, 10:00–10:25 MYT.",
+      "Estimated loss: 3.3 kWh, worth RM 1.00.",
+      "Dirt leads; field checks must distinguish it from shade or electrical faults."
+     ]
+    }
    }
   },
   {
@@ -125,6 +133,13 @@
      ],
      "task_ids": null,
      "note": "Use timestamped RGB or safe visual inspection with nearby normal strings as controls. Document deposit coverage and any shadow pattern under comparable irradiance; if neither explains the deficit, return for qualified MPPT 4–6 diagnostics. Six comparable samples near 0.80 baseline at similar voltage; baseline loss 3.3 kWh (MYR 1.00) from 10:00–10:25 MYT. Soiling is not confirmed."
+    },
+    "plain": {
+     "title": "Request on-site inspection of six panel strings",
+     "points": [
+      "Check whether dirt, shade, or an electrical issue is responsible.",
+      "No cleaning or changes to system settings were requested."
+     ]
     }
    }
   },
@@ -234,7 +249,15 @@
    "data": {
     "agent": "ops",
     "kind": "action",
-    "text": "Dispatched drone D-02 on inspection T-0002 for INV-09.PV07–PV12, with timestamped RGB of affected strings and nearby normal controls requested. The forecast showed 10% rain probability and winds below the drone’s 8 m/s limit; the inspection is in progress, with ETA 10:31:06 MYT."
+    "text": "Dispatched drone D-02 on inspection T-0002 for INV-09.PV07–PV12, with timestamped RGB of affected strings and nearby normal controls requested. The forecast showed 10% rain probability and winds below the drone’s 8 m/s limit; the inspection is in progress, with ETA 10:31:06 MYT.",
+    "plain": {
+     "title": "Drone inspection of six panel strings underway",
+     "points": [
+      "The drone is inspecting six panel strings. ETA: 10:31:06 MYT.",
+      "Forecast: 10% chance of rain, with winds below the drone’s limit.",
+      "Requested timestamped color photos of affected and nearby normal panel strings."
+     ]
+    }
    }
   },
   {
@@ -338,7 +361,15 @@
    "data": {
     "agent": "ops",
     "kind": "observation",
-    "text": "Drone D-02 inspection T-0002 completed at 10:31:06 MYT and reported surface deposits (soiling) with 79% coverage on the PV07–PV12 inspection scope and no reported cracks or hotspots. No imagery, frame IDs, capture conditions or control comparison were returned; coverage does not quantify production loss, and the hotspot result does not rule out electrical issues."
+    "text": "Drone D-02 inspection T-0002 completed at 10:31:06 MYT and reported surface deposits (soiling) with 79% coverage on the PV07–PV12 inspection scope and no reported cracks or hotspots. No imagery, frame IDs, capture conditions or control comparison were returned; coverage does not quantify production loss, and the hotspot result does not rule out electrical issues.",
+    "plain": {
+     "title": "Drone reports 79% dirt coverage",
+     "points": [
+      "At 10:31:06 MYT, the drone reported 79% coverage across six panel strings.",
+      "No cracks or hot spots reported; electrical issues remain possible.",
+      "No images, capture details, or comparison; coverage doesn't measure power loss."
+     ]
+    }
    }
   },
   {
@@ -397,7 +428,15 @@
    "data": {
     "agent": "ops",
     "kind": "action",
-    "text": "Submitted targeted dry-cleaning task T-0003 for INV-09.PV07–PV12 using R-09 (90% battery, assigned to all six strings), based on the soiling finding in T-0002. Approval APR-0001 is pending for the estimated MYR 300 cost; no cleaning has started, and the platform engineer must verify performance independently after completion."
+    "text": "Submitted targeted dry-cleaning task T-0003 for INV-09.PV07–PV12 using R-09 (90% battery, assigned to all six strings), based on the soiling finding in T-0002. Approval APR-0001 is pending for the estimated MYR 300 cost; no cleaning has started, and the platform engineer must verify performance independently after completion.",
+    "plain": {
+     "title": "Solar panel cleaning awaits approval",
+     "points": [
+      "Estimated RM 300 cost awaits approval; cleaning has not started.",
+      "Dirt found; 90% charged cleaning robot assigned to six panel strings.",
+      "Platform engineer must independently verify performance after cleaning."
+     ]
+    }
    }
   },
   {
@@ -460,6 +499,14 @@
      "decision": "approve",
      "comment": "T-0002 found soiling on INV-09.PV07–PV12; T-0003 costs MYR 300 (within manager authority), with projected 30-day benefit of MYR 384 and 23.4-day payback assuming historical irradiance, full recovery of recoverable losses and unchanged tariff.",
      "decided_at": "2026-12-05T10:31:07+08:00"
+    },
+    "plain": {
+     "title": "Cleaning six panel strings pays back in 23.4 days",
+     "points": [
+      "Cleaning six dirty panel strings costs RM 300, within the manager’s authority.",
+      "Projected benefit: RM 384 over 30 days; payback in 23.4 days.",
+      "Assumes past sunlight levels, full recovery of recoverable losses, and unchanged rates."
+     ]
     }
    }
   },
@@ -559,7 +606,15 @@
    "data": {
     "agent": "mgr",
     "kind": "decision",
-    "text": "Approved APR-0001 for targeted robot cleaning T-0003 after completed inspection T-0002 reported soiling on INV-09.PV07–PV12. The MYR 300 cost is within manager authority; projected 30-day benefit is MYR 384 (23.4-day payback) assuming historical irradiance, full recovery of recoverable losses and unchanged tariff; recovery remains unverified."
+    "text": "Approved APR-0001 for targeted robot cleaning T-0003 after completed inspection T-0002 reported soiling on INV-09.PV07–PV12. The MYR 300 cost is within manager authority; projected 30-day benefit is MYR 384 (23.4-day payback) assuming historical irradiance, full recovery of recoverable losses and unchanged tariff; recovery remains unverified.",
+    "plain": {
+     "title": "Robot cleaning approved for six panel strings",
+     "points": [
+      "Inspection found dirt; the manager approved RM 300 for robot cleaning.",
+      "Projected 30-day benefit: RM 384, with payback in 23.4 days.",
+      "The projection assumes full recovery of recoverable losses, still unverified."
+     ]
+    }
    }
   },
   {
@@ -580,7 +635,15 @@
    "data": {
     "agent": "ops",
     "kind": "observation",
-    "text": "APR-0001 was approved, and the platform started robot cleaning task T-0003 with R-09 on INV-09.PV07–PV12 at 10:31:07 MYT (ETA 10:44:07 MYT). Await task completion; the platform engineer will independently verify recovery across all six strings over six consecutive comparable intervals."
+    "text": "APR-0001 was approved, and the platform started robot cleaning task T-0003 with R-09 on INV-09.PV07–PV12 at 10:31:07 MYT (ETA 10:44:07 MYT). Await task completion; the platform engineer will independently verify recovery across all six strings over six consecutive comparable intervals.",
+    "plain": {
+     "title": "Approved robot cleaning is underway",
+     "points": [
+      "Robot cleaning began at 10:31:07 MYT; expected finish 10:44:07 MYT.",
+      "Afterward, an engineer will independently verify recovery across all six panel strings.",
+      "The check will cover six consecutive comparable periods."
+     ]
+    }
    }
   },
   {
@@ -656,7 +719,15 @@
    "data": {
     "agent": "pe",
     "kind": "decision",
-    "text": "Across eight aligned comparable 5-minute samples (10:00–10:35 MYT; EMI-01 499–580 W/m²), PV07–PV12 stayed near 80% of baseline and peers, with lower current at similar voltage on MPPTs 4–6 and no reported limit or active alarm. ANO-0001 remains open; T-0002 reported deposits without imagery or control comparison, and T-0003 is still in progress, so defer attribution and closure until six consecutive comparable post-cleaning samples verify recovery or point to shading/electrical follow-up."
+    "text": "Across eight aligned comparable 5-minute samples (10:00–10:35 MYT; EMI-01 499–580 W/m²), PV07–PV12 stayed near 80% of baseline and peers, with lower current at similar voltage on MPPTs 4–6 and no reported limit or active alarm. ANO-0001 remains open; T-0002 reported deposits without imagery or control comparison, and T-0003 is still in progress, so defer attribution and closure until six consecutive comparable post-cleaning samples verify recovery or point to shading/electrical follow-up.",
+    "plain": {
+     "title": "Six panel strings underperform; cause still unknown",
+     "points": [
+      "Six panel strings produced around 80% of normal from 10:00–10:35 MYT.",
+      "Deposits were reported without photos or comparison; the issue remains open.",
+      "Six comparable post-cleaning readings must confirm recovery or guide further checks."
+     ]
+    }
    }
   },
   {
@@ -754,7 +825,15 @@
    "data": {
     "agent": "ops",
     "kind": "result",
-    "text": "Robot R-09 reported cleaning all six strings INV-09.PV07–PV12 under T-0003 (APR-0001), completed at 10:44:07 MYT. The task result confirms cleaning, not production recovery; the incident remains open for independent verification."
+    "text": "Robot R-09 reported cleaning all six strings INV-09.PV07–PV12 under T-0003 (APR-0001), completed at 10:44:07 MYT. The task result confirms cleaning, not production recovery; the incident remains open for independent verification.",
+    "plain": {
+     "title": "Cleaning complete, power recovery unconfirmed",
+     "points": [
+      "The cleaning robot finished cleaning six panel strings at 10:44:07 MYT.",
+      "Cleaning was confirmed, but power production recovery was not.",
+      "The incident remains open pending independent verification."
+     ]
+    }
    }
   },
   {
@@ -781,6 +860,14 @@
       "T-0003"
      ],
      "note": "Verify each of the six strings reaches at least 0.90 of baseline for six consecutive comparable post-cleaning intervals. T-0003 reports all targets cleaned but provides no performance measurements; T-0002 reported deposits without imagery or control comparisons."
+    },
+    "plain": {
+     "title": "Cleaning complete, but issue remains unresolved",
+     "points": [
+      "The issue remains unresolved; please independently verify recovery.",
+      "The cleaning robot finished approved cleaning on all six panel strings.",
+      "Cleaning finished at 10:44:07 MYT."
+     ]
     }
    }
   },
@@ -856,7 +943,15 @@
    "data": {
     "agent": "pe",
     "kind": "decision",
-    "text": "T-0003 confirms all six strings were cleaned at 10:44:07 MYT; comparable telemetry through 10:40 still shows 0.80 baseline ratio on each, with no post-cleaning samples yet and ANO-0001 still open. Recovery and cause remain unverified; recheck at 11:15 MYT for six consecutive full comparable 5-minute intervals at ≥0.90 on every string and check anomaly status."
+    "text": "T-0003 confirms all six strings were cleaned at 10:44:07 MYT; comparable telemetry through 10:40 still shows 0.80 baseline ratio on each, with no post-cleaning samples yet and ANO-0001 still open. Recovery and cause remain unverified; recheck at 11:15 MYT for six consecutive full comparable 5-minute intervals at ≥0.90 on every string and check anomaly status.",
+    "plain": {
+     "title": "Cleaning complete; recovery and cause unconfirmed",
+     "points": [
+      "All six panel strings cleaned at 10:44:07 MYT; no readings since.",
+      "All at 80% of baseline through 10:40 MYT; anomaly still open.",
+      "11:15 MYT: check anomaly and six consecutive comparable five-minute intervals, all ≥90%."
+     ]
+    }
    }
   },
   {
@@ -899,7 +994,15 @@
    "data": {
     "agent": "pe",
     "kind": "observation",
-    "text": "At 11:00 MYT, fresh plant AC was 1,420.7 kW vs 1,434.0 kW expected at 655.6 W/m² measured irradiance (649.5 W/m² inferred, not independent GHI); weakest strings were at 0.99 of baseline and 0.98–1.01 of peers. The forecast showed 0–20% cloud and 10% rain, not measured conditions; the meter reconciled and ESS charging tracked schedule. All six INV-09.PV07–PV12 strings reached 1.00 of baseline for three comparable samples from 10:50 to 11:00 after T-0003. This supports soiling but does not exclude transient shade; ANO-0001 remains open and six qualifying samples are needed before declaring sustained recovery."
+    "text": "At 11:00 MYT, fresh plant AC was 1,420.7 kW vs 1,434.0 kW expected at 655.6 W/m² measured irradiance (649.5 W/m² inferred, not independent GHI); weakest strings were at 0.99 of baseline and 0.98–1.01 of peers. The forecast showed 0–20% cloud and 10% rain, not measured conditions; the meter reconciled and ESS charging tracked schedule. All six INV-09.PV07–PV12 strings reached 1.00 of baseline for three comparable samples from 10:50 to 11:00 after T-0003. This supports soiling but does not exclude transient shade; ANO-0001 remains open and six qualifying samples are needed before declaring sustained recovery.",
+    "plain": {
+     "title": "Panel output rebounded, but recovery isn’t confirmed",
+     "points": [
+      "Six panel strings returned to normal output from 10:50 to 11:00.",
+      "The rebound points to dirt buildup; the issue stays open pending six readings.",
+      "At 11:00, the plant produced 99.1% of expected power."
+     ]
+    }
    }
   },
   {
@@ -1015,7 +1118,15 @@
    "data": {
     "agent": "pe",
     "kind": "result",
-    "text": "Verified recovery at 11:15 MYT: after T-0003 completed at 10:44:07, all six INV-09.PV07–PV12 strings recorded 1.00 of baseline (threshold 0.90) in six consecutive comparable 5-minute samples from 10:50 through 11:15, while untreated references PV06 and PV13 stayed at 1.00; ANO-0001 closed with no remaining targets. Resolved as soiling based on deposits reported in T-0002 and selective recovery after cleaning; inspection imagery was unavailable, so transient local shade cannot be fully excluded and should be checked with time-matched target and control images if the pattern recurs."
+    "text": "Verified recovery at 11:15 MYT: after T-0003 completed at 10:44:07, all six INV-09.PV07–PV12 strings recorded 1.00 of baseline (threshold 0.90) in six consecutive comparable 5-minute samples from 10:50 through 11:15, while untreated references PV06 and PV13 stayed at 1.00; ANO-0001 closed with no remaining targets. Resolved as soiling based on deposits reported in T-0002 and selective recovery after cleaning; inspection imagery was unavailable, so transient local shade cannot be fully excluded and should be checked with time-matched target and control images if the pattern recurs.",
+    "plain": {
+     "title": "Cleaning restored all six panel strings",
+     "points": [
+      "By 11:15 MYT, all six reached 100% of baseline; case closed.",
+      "Reported dirt and recovery only on cleaned strings pointed to soiling.",
+      "If it recurs, photograph affected and unaffected panels simultaneously for shade."
+     ]
+    }
    }
   },
   {
