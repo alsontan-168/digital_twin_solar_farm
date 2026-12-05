@@ -1,0 +1,69 @@
+/* Helio · Storylines: the story floats over the live 3D farm in glass panels; the farm stays visible and draggable
+   between them (the overlay itself lets clicks through). */
+#story{position:fixed;inset:0;z-index:6;display:none;pointer-events:none;color:#eef1f4;font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body.live[data-tab=story] #story{display:block}
+#story>*{pointer-events:auto}
+#story button{font:inherit;color:inherit;cursor:pointer}
+#story :focus-visible{outline:2px solid #8fe33a;outline-offset:2px}
+#story code{padding:0 5px;border-radius:5px;font:12.5px "JetBrains Mono",ui-monospace,monospace;background:rgba(255,255,255,.1)}
+.st-bar,.st-card,.st-note,.st-confirm{background:rgba(12,18,15,.8);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 18px 40px rgba(0,0,0,.35)}
+/* top bar */
+.st-bar{position:absolute;top:14px;left:76px;right:16px;display:flex;align-items:center;gap:16px;padding:10px 12px 10px 18px;border-radius:18px;overflow:hidden;transition:left .26s cubic-bezier(.2,.8,.2,1)}
+@media (min-width:900px){body.sbo .st-bar{left:296px}}
+.st-title{display:flex;align-items:baseline;gap:10px;min-width:0;flex:1}
+.st-tag{flex:none;padding:2px 9px;border-radius:999px;background:rgba(143,227,58,.16);color:#c6ef7a;font-size:11.5px;font-weight:600;letter-spacing:.04em}
+#story h1{margin:0;font-size:19px;font-weight:650;white-space:nowrap}
+.st-where{color:rgba(238,241,244,.65);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.st-farm{flex:none;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:12px;background:rgba(255,255,255,.06)}
+.st-farm b{font-variant-numeric:tabular-nums}.st-farm small{color:rgba(238,241,244,.65)}
+.st-dot{width:8px;height:8px;border-radius:50%;background:#9aa3ad}.st-dot[data-on=true]{background:#8fe33a;box-shadow:0 0 0 4px rgba(143,227,58,.18)}
+.st-ctl{flex:none;display:flex;gap:8px}
+.st-btn{padding:8px 14px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);font-weight:600;white-space:nowrap}
+.st-btn:hover:not(:disabled){background:rgba(255,255,255,.14)}
+.st-btn.pri{background:#8fe33a;border-color:#8fe33a;color:#142006}.st-btn.pri:hover:not(:disabled){background:#a6ef5c}
+.st-btn:disabled{opacity:.45;cursor:not-allowed}
+.st-progress{position:absolute;left:0;bottom:0;height:3px;width:var(--p);background:#8fe33a;transition:width .3s}
+/* messages under the bar */
+.st-msgs{position:absolute;top:84px;left:362px;right:432px;display:flex;flex-direction:column;gap:8px;transition:left .26s cubic-bezier(.2,.8,.2,1)}
+@media (min-width:900px){body.sbo .st-msgs{left:642px}}
+.st-msgs:empty,#stStatus:empty{display:none}
+.st-note{margin:0;padding:10px 14px;border-radius:12px}
+.st-note.busy{border-color:#f4b223}.st-note.ok{border-color:#3ccf6e}.st-note.bad{border-color:#ef5b4c}
+.st-confirm{padding:14px 16px;border-radius:14px;border-color:#f4b223}
+.st-confirm p{margin:0 0 10px}.st-confirm div{display:flex;gap:10px}
+/* side panels */
+.st-card{position:absolute;top:84px;padding:14px 16px;border-radius:18px;display:flex;flex-direction:column;min-height:0}
+.st-left{left:16px;width:330px;max-height:calc(100vh - 200px);overflow-y:auto;scrollbar-width:thin;transition:left .26s cubic-bezier(.2,.8,.2,1)}
+@media (min-width:900px){body.sbo .st-left{left:296px}}
+.st-right{right:16px;width:400px;bottom:120px}
+@media (prefers-reduced-motion:reduce){.st-bar,.st-left{transition:none}}
+.st-card h2{margin:0 0 6px;font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:rgba(238,241,244,.65)}
+.st-inc{margin:0 0 6px;color:rgba(238,241,244,.8)}
+.st-sum{margin:0 0 8px;color:rgba(238,241,244,.8)}
+.st-steps,.st-cases,.st-feed{list-style:none;margin:0;padding:0}
+.st-steps li{display:flex;gap:11px;padding:8px 0;border-top:1px solid rgba(255,255,255,.08)}
+.st-steps li:first-child{border-top:0}
+.st-steps b,.st-cases b{display:block;font-weight:600;font-size:13.5px}.st-steps small,.st-cases small{color:rgba(238,241,244,.6);font-size:12px}
+.st-steps li.next b{color:#f4d27a}
+.st-mark{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:2px solid rgba(255,255,255,.3);transition:background .3s,border-color .3s}
+.st-mark[data-reached=true]{border-color:#8fe33a;background:#8fe33a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23142006' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat}
+.st-steps li.next .st-mark{border-color:#f4b223}
+/* the conversation */
+.st-feed{flex:1;min-height:0;overflow-y:auto;padding-right:4px;scrollbar-width:thin}
+.st-feed li{display:flex;gap:10px;padding:9px 0;border-top:1px solid rgba(255,255,255,.07)}
+.st-feed li:first-child{border-top:0}
+.st-feed li[data-agent=mgr]{--ac:#a78bfa}.st-feed li[data-agent=pe]{--ac:#2dd4bf}.st-feed li[data-agent=ops]{--ac:#fb923c}
+.st-av{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font:700 10.5px system-ui;color:#0b120e;background:var(--ac,#9aa3ad)}
+.st-feed li>div{min-width:0}
+.st-who{display:flex;justify-content:space-between;gap:10px;font-size:13px}.st-who b{color:var(--ac,#fff)}.st-who span{color:rgba(238,241,244,.55);font-variant-numeric:tabular-nums}
+.st-feed p{margin:2px 0 0;color:rgba(238,241,244,.9);font-size:13.5px}
+.st-feed li.new{animation:st-in .45s cubic-bezier(.2,.8,.2,1)}
+@keyframes st-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.st-feed li.new{animation:none}}
+.st-empty{margin:0;color:rgba(238,241,244,.7)}
+.st-cases li{display:flex;gap:14px;padding:9px 0;border-top:1px solid rgba(255,255,255,.08)}.st-cases li:first-child{border-top:0}
+.st-cases li[aria-current=step] b{color:#f4d27a}
+.st-when{flex:none;width:84px;color:#c6ef7a;font-variant-numeric:tabular-nums;font-size:13px}
+#stCaseDetail{bottom:auto}
+#stCaseDetail h3,#stCaseDetail p{margin:0 0 8px}
+@media (max-width:1100px){.st-left{display:none}.st-msgs,body.sbo .st-msgs{left:16px}}

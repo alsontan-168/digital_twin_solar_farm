@@ -1,0 +1,171 @@
+{
+ "incident_id": "INC-0001",
+ "recorded": "2026-12-05",
+ "events": [
+  {
+   "seq": 104,
+   "type": "incident.created",
+   "time": "2026-12-05T09:45:00+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "title": "Persistent module power deficit and elevated temperature — INV-12.PV03.M14",
+    "status": "open",
+    "targets": [
+     "INV-12.PV03.M14"
+    ]
+   }
+  },
+  {
+   "seq": 105,
+   "type": "incident.step",
+   "time": "2026-12-05T09:45:00+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "text": "INC-0001: investigation opened.",
+    "agent": "pe",
+    "kind": "observation"
+   }
+  },
+  {
+   "seq": 106,
+   "type": "incident.updated",
+   "time": "2026-12-05T09:45:00+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "status": "awaiting_field"
+   }
+  },
+  {
+   "seq": 110,
+   "type": "handoff",
+   "time": "2026-12-05T09:45:00+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "from": "pe",
+    "to": "ops",
+    "summary": "Request targeted visual and thermal inspection of INV-12.PV03 module M14 against neighboring modules under comparable irradiance; document visible shading or soiling and whether heating is localized to the module or optimizer. Hardware fault is suspected, not confirmed.",
+    "type": "inspection_request",
+    "payload": {
+     "targets": [
+      "INV-12.PV03"
+     ]
+    }
+   }
+  },
+  {
+   "seq": 125,
+   "type": "incident.step",
+   "time": "2026-12-05T09:45:00+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "text": "Queued D-01 (RGB/thermal, 90% battery) for T-0001 at 11:00 MYT to compare M14 with M13/M15; forecast wind is 2.5 m/s against an 8 m/s asset limit, with no forecast rainfall and irradiance unknown. Requested frame IDs and capture conditions; no field findings or diagnosis yet.",
+    "agent": "ops",
+    "kind": "decision"
+   }
+  },
+  {
+   "seq": 228,
+   "type": "task.started",
+   "time": "2026-12-05T11:00:00+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "type": "drone_inspection",
+    "task_id": "T-0001",
+    "asset_id": "D-01",
+    "targets": [
+     "INV-12.PV03"
+    ],
+    "started_at": "2026-12-05T11:00:00+08:00"
+   }
+  },
+  {
+   "seq": 238,
+   "type": "task.completed",
+   "time": "2026-12-05T11:06:00+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "type": "drone_inspection",
+    "task_id": "T-0001",
+    "asset_id": "D-01",
+    "targets": [
+     "INV-12.PV03"
+    ],
+    "status": "completed",
+    "completed_at": "2026-12-05T11:06:00+08:00",
+    "result": {
+     "finding": "hotspot",
+     "hotspots": 1,
+     "cracks": true
+    }
+   }
+  },
+  {
+   "seq": 243,
+   "type": "incident.step",
+   "time": "2026-12-05T11:06:01+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "D-01 completed drone inspection T-0001 on INV-12.PV03 at 11:06 MYT; the task result reports one hotspot and flags cracks. No selected frame IDs or image URL, module-level location within the string, coverage, capture conditions, or radiometric values were returned, so attribution to M14, temperature, and failure mechanism cannot be verified from the inspection alone."
+   }
+  },
+  {
+   "seq": 244,
+   "type": "vendor_ticket.created",
+   "time": "2026-12-05T11:06:01+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "ticket_id": "VT-0001",
+    "target": "INV-12.PV03.M14",
+    "status": "submitted"
+   }
+  },
+  {
+   "seq": 246,
+   "type": "incident.step",
+   "time": "2026-12-05T11:06:01+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "text": "Submitted simulated service ticket VT-0001 with the Dec 4 optimizer finding and completed inspection T-0001 for on-site verification of INV-12.PV03.M14. Keep the incident awaiting field service; do not request string isolation until the ticket confirms technician arrival.",
+    "agent": "ops",
+    "kind": "decision"
+   }
+  },
+  {
+   "seq": 389,
+   "type": "vendor_ticket.reply",
+   "time": "2026-12-05T15:06:01+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "ticket_id": "VT-0001",
+    "target": "INV-12.PV03.M14",
+    "status": "visit_scheduled",
+    "visit_at": "2026-12-06T14:00:00+08:00"
+   }
+  },
+  {
+   "seq": 394,
+   "type": "incident.step",
+   "time": "2026-12-05T15:06:02+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "text": "VT-0001 acknowledged receipt of hardware evidence and scheduled a simulated technician visit for 2026-12-06 at 14:00 MYT; arrival, fault mechanism, warranty and charges remain unconfirmed. Keep INC-0001 with Ops in awaiting_field; do not request isolation of INV-12.PV03 until VT-0001 reports technician_arrived.",
+    "agent": "ops",
+    "kind": "decision"
+   }
+  },
+  {
+   "seq": 781,
+   "type": "vendor_ticket.visit",
+   "time": "2026-12-06T14:00:00+08:00",
+   "incident_id": "INC-0001",
+   "data": {
+    "ticket_id": "VT-0001",
+    "target": "INV-12.PV03.M14",
+    "status": "technician_arrived",
+    "visited_at": "2026-12-06T14:00:00+08:00"
+   }
+  }
+ ]
+}

@@ -5,7 +5,7 @@ import http from 'node:http';
 import { createGateway } from '../gateway.mjs';
 
 const TOKEN = 'operator-secret';
-const seen = { platform: [], agents: [] };
+const seen = { platform: [], agents: [], demo: [] };
 
 function fake(name, reply) {
   const server = http.createServer((req, res) => {
@@ -22,11 +22,12 @@ function fake(name, reply) {
 }
 const url = (server) => `http://127.0.0.1:${server.address().port}`;
 
-let platform, agents, gateway, base, deadGateway, deadBase;
+let platform, agents, demo, gateway, base, deadGateway, deadBase;
 before(async () => {
   platform = await fake('platform', { ok: true, data: {} });
   agents = await fake('agents', { turns: [] });
-  gateway = createGateway({ backend: url(platform), agents: url(agents), token: TOKEN });
+  demo = await fake('demo', { status: 'running', checkpoints: [] });
+  gateway = createGateway({ backend: url(platform), agents: url(agents), demo: url(demo), token: TOKEN });
   await new Promise((r) => gateway.listen(0, '127.0.0.1', r));
   base = url(gateway);
   // agents' backend not running: nothing listens on this port
@@ -37,8 +38,8 @@ before(async () => {
   await new Promise((r) => deadGateway.listen(0, '127.0.0.1', r));
   deadBase = url(deadGateway);
 });
-after(() => { for (const s of [platform, agents, gateway, deadGateway]) s.close(); });
-const reset = () => { seen.platform.length = 0; seen.agents.length = 0; };
+after(() => { for (const s of [platform, agents, demo, gateway, deadGateway]) s.close(); });
+const reset = () => { seen.platform.length = 0; seen.agents.length = 0; seen.demo.length = 0; };
 
 test('platform calls carry the operator token', async () => {
   reset();
@@ -242,4 +243,24 @@ test('an agents backend that is down answers 502 with the platform error shape',
   const j = await r.json();
   assert.equal(j.ok, false);
   assert.equal(j.error.code, 'agents_unavailable');
+});
+
+test('the demo rewind goes to the local demo supervisor, without any token', async () => {
+  reset();
+  assert.equal((await fetch(`${base}/demo/state`)).status, 200);
+  const r = await fetch(`${base}/demo/rewind`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"checkpoint":"main-0945"}' });
+  assert.equal(r.status, 200);
+  assert.deepEqual(seen.demo.map((c) => [c.method, c.url, c.auth, c.body]),
+    [['GET', '/demo/state', undefined, ''], ['POST', '/demo/rewind', undefined, '{"checkpoint":"main-0945"}']]);
+  assert.equal(seen.platform.length + seen.agents.length, 0);
+});
+
+test('only the two demo routes exist, and another website cannot rewind the farm', async () => {
+  reset();
+  assert.equal((await fetch(`${base}/demo/other`)).status, 404);
+  assert.equal((await fetch(`${base}/demo/state`, { method: 'POST', body: '{}' })).status, 405);
+  assert.equal((await fetch(`${base}/demo/rewind`)).status, 405);
+  const evil = await fetch(`${base}/demo/rewind`, { method: 'POST', headers: { origin: 'https://evil.example' }, body: '{}' });
+  assert.equal(evil.status, 403);
+  assert.equal(seen.demo.length, 0);
 });

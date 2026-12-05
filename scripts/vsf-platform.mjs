@@ -59,7 +59,12 @@ function serve(argv) {
     }
     env[name] = ['VSF_DATA_DIR', 'VSF_DATABASE', 'VSF_CREDENTIALS_FILE'].includes(name) ? resolve(argv[index + 1]) : argv[index + 1];
   }
-  const child = spawn(python, ['-m', 'vsf_platform', 'serve'], { cwd: backend, env, stdio: 'inherit' });
+  const graceful = env.VSF_GRACEFUL_SHUTDOWN_SECONDS;
+  // The demo needs a bounded shutdown even while an open farm tab keeps an event stream connected.
+  const args = graceful === undefined ? ['-m', 'vsf_platform', 'serve']
+    : ['-m', 'uvicorn', 'vsf_platform.app:create_app', '--factory', '--host', env.VSF_HOST, '--port', env.VSF_PORT || '8001',
+      '--timeout-graceful-shutdown', graceful];
+  const child = spawn(python, args, { cwd: backend, env, stdio: 'inherit' });
   for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => child.kill(signal));
   child.on('exit', (code) => process.exit(code ?? 0));
 }

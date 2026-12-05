@@ -14,6 +14,7 @@
 //   VSF_TOKEN       Bearer token to inject          default: "human" entry of VSF_CREDENTIALS
 //   VSF_CREDENTIALS path to the backend's credentials.json
 //   SOLAR_API       agents' backend (solar-agents)  default http://127.0.0.1:8000
+//   DEMO_API        demo supervisor (rewind)        default http://127.0.0.1:8090
 //   PORT            gateway port                    default 8080
 //   HOST            interface to listen on          default 127.0.0.1 (this laptop only)
 //
@@ -29,6 +30,9 @@
 // /agent/inspection-media/imports lists imported inspection media; GET /api/connectors/supabase/callback is the
 // Supabase sign-in return, passed on unchanged with its redirect. Nothing else reaches the agents' backend, and the
 // platform token is not sent there.
+//
+// Demo: GET /demo/state and POST /demo/rewind go to the local demo supervisor (scripts/demo-control.mjs in
+// solar-agents), which restores a saved checkpoint of the farm and the agents. No token is sent there.
 //
 // Changes (anything but GET/HEAD) are refused when another website sends them: the gateway acts as the operator, so
 // a page elsewhere in the same browser must not be able to post through it.
@@ -156,8 +160,8 @@ function serveFile(dist, req, res) {
   });
 }
 
-export function createGateway({ backend, agents, token, dist = path.join(HERE, 'dist') }) {
-  const platform = new URL(backend), solar = new URL(agents);
+export function createGateway({ backend, agents, demo = 'http://127.0.0.1:8090', token, dist = path.join(HERE, 'dist') }) {
+  const platform = new URL(backend), solar = new URL(agents), supervisor = new URL(demo);
   return http.createServer((req, res) => {
     const p = req.url.split('?')[0];
     if (crossSiteChange(req)) {
@@ -177,6 +181,15 @@ export function createGateway({ backend, agents, token, dist = path.join(HERE, '
       return forward(req, res, platform, req.url, headers,
         { code: 'upstream_unavailable', message: 'Platform backend is not reachable.' });
     }
+    if (p.startsWith('/demo/')) {
+      const method = { '/demo/state': 'GET', '/demo/rewind': 'POST' }[p];
+      if (!method) { res.writeHead(404, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: { code: 'not_found', message: 'Not a demo route.' } })); }
+      if (req.method !== method) { res.writeHead(405); return res.end(); }
+      const headers = { 'content-type': req.headers['content-type'] || 'application/json', host: supervisor.host };
+      if (req.headers['content-length']) headers['content-length'] = req.headers['content-length'];
+      return forward(req, res, supervisor, p, headers,
+        { code: 'demo_unavailable', message: 'The demo supervisor is not running (node scripts/demo-control.mjs).' });
+    }
     if (p.startsWith('/agent/')) {
       const target = agentTarget(req.method, req.url);
       if (!target) { res.writeHead(404, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ ok: false, error: { code: 'not_found', message: 'Not an agent route.' } })); }
@@ -193,8 +206,9 @@ export function createGateway({ backend, agents, token, dist = path.join(HERE, '
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const backend = process.env.VSF_BACKEND || 'http://127.0.0.1:8001';
   const agents = process.env.SOLAR_API || 'http://127.0.0.1:8000';
+  const demo = process.env.DEMO_API || 'http://127.0.0.1:8090';
   const PORT = Number(process.env.PORT || 8080), HOST = process.env.HOST || '127.0.0.1';
-  createGateway({ backend, agents, token: readToken() }).listen(PORT, HOST, () => {
+  createGateway({ backend, agents, demo, token: readToken() }).listen(PORT, HOST, () => {
     console.log(`Command Centre on http://${HOST}:${PORT}  →  backend ${new URL(backend).origin} · agents ${new URL(agents).origin}`);
   });
 }
