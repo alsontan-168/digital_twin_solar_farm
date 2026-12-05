@@ -4,8 +4,7 @@
 export const ROLE = {mgr: 'farm_manager', pe: 'platform_engineer', ops: 'field_ops_manager'};
 export const KEY = Object.fromEntries(Object.entries(ROLE).map(([k, v]) => [v, k]));
 
-// Who answers a group message (architecture C.1): nobody named → Farm Manager; one agent named → that agent;
-// all three named → Farm Manager coordinates the specialists.
+// The group composer can address an individual role or request a reply from each role.
 export function mentionsFor(replyTo) {
   if (replyTo === 'all') return Object.values(ROLE);
   return replyTo && replyTo !== 'mgr' && ROLE[replyTo] ? [ROLE[replyTo]] : [];
@@ -15,14 +14,22 @@ const at = (e) => (e.at ? Date.parse(e.at) : Infinity); // no farm time yet (a m
 
 export function timeline(turns, feed) {
   const out = [];
+  const broadcasts = new Set();
   // Platform events carry only farm time. At the same farm instant (a paused clock) they come first: chat is read-only
   // and never writes them, so the platform work at that instant is already done when the operator reads the room.
   const push = (when, entry, platform = false) => out.push({...entry, at: when, platform, n: out.length});
-  for (const t of turns || []) {
+  for (const t of [...(turns || [])].sort((a, b) => Number(!!a.local) - Number(!!b.local))) {
     const r = t.request;
     if (!r) continue;
     const sentAt = t.local ? null : r.farm_time;
-    push(sentAt, {who: 'you', kind: 'message', text: r.text, mentions: r.mentions || []});
+    // Each addressed role has a durable turn. Show the shared question once, including after a reload.
+    const broadcast = /^everyone:([0-9a-f]{32}):(farm_manager|platform_engineer|field_ops_manager)$/.exec(r.client_message_id || '');
+    const batch = broadcast && r.mentions?.length === 1 && r.mentions[0] === broadcast[2]
+      ? JSON.stringify([r.actor_id, broadcast[1], r.text]) : null;
+    if (!batch || !broadcasts.has(batch)) {
+      push(sentAt, {who: 'you', kind: 'message', text: r.text, mentions: batch ? Object.values(ROLE) : r.mentions || []});
+      if (batch) broadcasts.add(batch);
+    }
     for (const c of t.consultations || []) {
       push(c.task?.started_at || sentAt, {who: KEY[c.task?.recipient_id] || null, kind: 'consult', from: KEY[c.task?.requester_id] || 'mgr',
         brief: c.task?.brief || '', answer: c.assignee_account || null, state: c.task?.state, detail: c.task?.detail});

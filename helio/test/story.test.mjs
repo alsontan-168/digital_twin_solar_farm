@@ -53,7 +53,7 @@ test("a story's conversation keeps the agents' words and drops the repeated look
 });
 
 // ---------- the recorded replay ----------
-import {replayPlan, replayChat} from '../src/story.js';
+import {replayPlan, replayChat, replayState} from '../src/story.js';
 import fs from 'node:fs';
 
 const ev = (seq, time, type, data = {}) => ({seq, time: `2026-12-05T${time}+08:00`, type, incident_id: 'INC-0002', data});
@@ -122,4 +122,58 @@ test('the replay conversation leaves out status lines that repeat what the steps
   const events = lines.map((text, i) => ev(i + 1, '10:31:07', 'incident.step', {agent: 'ops', kind: 'note', text}));
   events.push(ev(9, '10:31:07', 'incident.step', {agent: 'ops', kind: 'decision', text: 'T-0003: cleaning starts once APR-0001 is approved, because the drone found soiling.'}));
   assert.deepEqual(replayChat(events).map((c) => c.seq), [9]);
+});
+
+// ---------- chapters: how the replay is told to an audience ----------
+import {chapterAt} from '../src/story.js';
+
+for (const [id, file] of [['dust', 'dust-2026-12-05.json'], ['crack', 'cracked-panel-2026-12-05.json']]) {
+  test(`the ${id} story is told in six chapters, each opened by something that really happened in the recording`, () => {
+    const {events} = JSON.parse(fs.readFileSync(new URL(`../src/replays/${file}`, import.meta.url)));
+    const story = STORIES[id];
+    assert.equal(story.chapters.length, 6);
+    assert.equal(chapterAt(story, []), -1, 'nothing before the first event');
+    const opened = story.chapters.map((c) => events.findIndex((e) => c.opens(e)));
+    assert.ok(opened.every((i) => i >= 0), `every chapter is opened by a recorded event: ${opened}`);
+    for (let i = 1; i < opened.length; i++) assert.ok(opened[i] > opened[i - 1], 'chapters open in story order');
+    assert.equal(chapterAt(story, events.slice(0, opened[2] + 1)), 2);
+    assert.equal(chapterAt(story, events), 5);
+    for (const c of story.chapters) {
+      assert.ok(c.title.length <= 48, c.title);
+      assert.ok(c.lines.length >= 1 && c.lines.length <= 3 && c.lines.every((l) => l.length <= 60), c.title);
+      assert.ok(['pe', 'ops', 'mgr'].includes(c.who));
+    }
+    assert.ok(story.ending && story.finale.length >= 2, 'it ends on what it achieved');
+  });
+}
+
+test('the whole demo, both recordings and the rain story, fits in three minutes', () => {
+  const total = ['dust-2026-12-05.json', 'cracked-panel-2026-12-05.json']
+    .map((f) => replayPlan(JSON.parse(fs.readFileSync(new URL(`../src/replays/${f}`, import.meta.url))).events).at(-1).at)
+    .reduce((a, b) => a + b, 0) + STORIES.rain.phases.length * 6000;
+  assert.ok(total / 1000 <= 160, `${total / 1000} s before the pauses between stories`);
+});
+
+test("the technician's arrival is said in plain words too", () => {
+  const [said] = replayChat([ev(9, '14:00:00', 'vendor_ticket.visit', {status: 'technician_arrived'})]);
+  assert.equal(said.agent, 'vendor');
+  assert.ok(said.plain.title && said.plain.points.length >= 1);
+});
+
+test('a rejected cleaning does not open the approval chapter or tick the approval step', () => {
+  const story = STORIES.dust;
+  const rejected = ev(5, '10:31:07', 'approval.decided', {decision: {by: 'mgr', decision: 'reject', comment: 'Not worth it.'}});
+  assert.equal(story.chapters.some((c) => c.opens(rejected)), false);
+  const created = ev(1, '10:25:00', 'incident.created', {status: 'open'});
+  const s = replayState([created, rejected]);
+  assert.equal(stepsReached(story, s.incident, s.feed)[3], false);
+  const liveFeed = [{incident_id: 'INC-0002', kind: 'approval_decided', text: 'Rejected T-0003: not worth it.'}];
+  assert.equal(stepsReached(story, {incident_id: 'INC-0002', status: 'awaiting_approval'}, liveFeed)[3], false);
+});
+
+test('the replay conversation carries the plain version of each message next to the original', () => {
+  const events = [ev(2, '10:25:06', 'incident.step', {agent: 'pe', kind: 'decision', text: 'PV07–PV12 at 80%.', plain: {title: 'Six strings are losing power', points: ['20% less than their neighbours']}})];
+  const [said] = replayChat(events);
+  assert.equal(said.text, 'PV07–PV12 at 80%.');
+  assert.deepEqual(said.plain, {title: 'Six strings are losing power', points: ['20% less than their neighbours']});
 });

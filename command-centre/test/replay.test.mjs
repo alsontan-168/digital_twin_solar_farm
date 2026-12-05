@@ -37,6 +37,7 @@ test("the replayed incident becomes the farm's incident list, so its strings are
   replay.event(ev('incident.updated', { status: 'resolved' }));
   assert.equal(store.incidents[0].status, 'resolved');
   assert.ok(seen.some(([t, p]) => t === 'store:incidents' && p === store.incidents));
+  replay.stop();
 });
 
 test('live refreshes wait while a replay runs', () => {
@@ -45,14 +46,6 @@ test('live refreshes wait while a replay runs', () => {
   const refresh = liveOnly(store, () => { n += 1; });
   refresh(); store.replaying = true; refresh(); store.replaying = false; refresh();
   assert.equal(n, 2);
-});
-
-test("an approval toast names the decision, whether the platform sends it as text or as the decision record", async () => {
-  const { decisionOf } = await import('../src/shared/text.js');
-  assert.equal(decisionOf({ decision: 'approved' }), 'approved');
-  assert.equal(decisionOf({ decision: { by: 'mgr', decision: 'approve', comment: 'RM300' } }), 'approved');
-  assert.equal(decisionOf({ decision: { decision: 'reject' } }), 'rejected');
-  assert.equal(decisionOf({}), '');
 });
 
 test('a cracked-panel replay highlights its module and sends the technician arrival to the farm scene', () => {
@@ -66,6 +59,14 @@ test('a cracked-panel replay highlights its module and sends the technician arri
   replay.stop();
 });
 
+test("an approval toast names the decision, whether the platform sends it as text or as the decision record", async () => {
+  const { decisionOf } = await import('../src/shared/text.js');
+  assert.equal(decisionOf({ decision: 'approved' }), 'approved');
+  assert.equal(decisionOf({ decision: { by: 'mgr', decision: 'approve', comment: 'RM300' } }), 'approved');
+  assert.equal(decisionOf({ decision: { decision: 'reject' } }), 'rejected');
+  assert.equal(decisionOf({}), '');
+});
+
 test('live platform events are held while a replay runs, so they cannot move the replayed scene', async () => {
   const { liveHeld } = await import('../src/shared/replay.js');
   const { replay } = setup();
@@ -77,4 +78,22 @@ test('live platform events are held while a replay runs, so they cannot move the
   const fs = await import('node:fs');
   const sse = fs.readFileSync(new URL('../src/shared/sse.js', import.meta.url), 'utf8');
   assert.match(sse, /function handle\(raw, namedType\) \{\n  if \(liveHeld\(\)\) return;/);
+});
+
+test('the farm answers a ready check, does not read live incident history during a replay, and settles walks on reset', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/farm/frag_director.js', import.meta.url), 'utf8');
+  assert.match(src, /m\.action === 'hello'\) parent\.postMessage\(\{ type: 'vsf:replay-ready' \}/);
+  assert.match(src, /async function loadTraces\(\) \{\n  if \(store\.replaying\) return;/);
+  // a walk cut short by a reset resolves, and the handoff that awaited it stops at its next step
+  assert.match(src, /if \(a\.arrive\) a\.arrive\.res\(\);/);
+  assert.match(src, /if \(gen !== sceneGen\) return;/);
+});
+
+test('a replay can point the camera at the problem and back', async () => {
+  const fs = await import('node:fs');
+  const src = fs.readFileSync(new URL('../src/farm/frag_director.js', import.meta.url), 'utf8');
+  assert.match(src, /m\.action === 'focus'/);
+  // the cracked panel has no outlined strings: the camera goes to its hotspot
+  assert.match(src, /zone\.visible \? zoneAnchor\.clone\(\) : hotspot\.visible \? hotspot\.position\.clone\(\)/);
 });

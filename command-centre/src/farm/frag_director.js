@@ -701,7 +701,15 @@ const replay = createReplay({
 addEventListener('message', (e) => {
   const m = e.data;
   if (e.origin !== location.origin || e.source !== parent || !m || m.type !== 'vsf:replay') return;
-  if (m.action === 'start') replay.start();
+  if (m.action === 'hello') parent.postMessage({ type: 'vsf:replay-ready' }, location.origin);
+  else if (m.action === 'focus') {
+    // the camera flies to the outlined strings, or back to the whole farm
+    const at = zone.visible ? zoneAnchor.clone() : hotspot.visible ? hotspot.position.clone() : null;
+    if (m.on === 'issue' && at) { focus = { point: at, t: 0, dist: zone.visible ? 32 : 18 }; homeAnim = null; }
+    else if (m.on === 'home') { focus = null; homeAnim = { t: 0 }; }
+  }
+  else if (m.action === 'start') replay.start();
   else if (m.action === 'event') replay.event(m.ev);
   else if (m.action === 'stop') replay.stop();
 });
+parent.postMessage({ type: 'vsf:replay-ready' }, location.origin);

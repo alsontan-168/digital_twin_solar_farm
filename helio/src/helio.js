@@ -72,7 +72,7 @@ document.addEventListener("click",e=>{
   const b=e.target.closest("button");if(!b)return;
   if(b.id==="sbtog"){setSidebar(!document.body.classList.contains("sbo"));return}
   if(b.id==="retry"){location.reload();return}
-  if(b.id==="playAllStories"&&S.live){playAllStories(selectStory);return}
+  if(b.id==="playAllStories"&&S.live){setSidebar(false);playAllStories(selectStory);return}
   if(b.dataset.tab){S.tab=b.dataset.tab;render()}
   if(b.dataset.story)selectStory(b.dataset.story)
 });

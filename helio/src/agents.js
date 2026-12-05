@@ -210,28 +210,45 @@ async function send(text) {
   text = text.trim();
   if (!text || S.sending) return;
   S.sending = true; d.sendError = null;
-  const mentions = key === 'group' ? mentionsFor(S.replyTo) : undefined;
-  const pending = {request: {text, mentions: mentions || [], farm_time: new Date().toISOString()}, task: {state: 'running'}, local: true};
-  d.turns = [...(d.turns || []), pending];
+  const replyTo = /(?:^|\s)@everyone\b/i.test(text) ? 'all' : S.replyTo;
+  const mentions = key === 'group' ? mentionsFor(replyTo) : undefined;
+  const id = msgId();
+  const deliveries = mentions?.length > 1
+    ? mentions.map((role) => ({client_message_id: `everyone:${id}:${role}`, mentions: [role]}))
+    : [{client_message_id: id, mentions}];
+  const pending = deliveries.map((delivery) => ({
+    request: {...delivery, text, actor_id: 'alice'}, task: {state: 'ready'}, local: true,
+  }));
+  d.turns = [...(d.turns || []), ...pending];
   renderChat(); $('agInput').value = '';
   try {
     if (d.epoch == null) await loadChat(key);
-    const sent = await json(chatUrl(key), {method: 'POST', body: JSON.stringify({client_message_id: msgId(), context_epoch: d.epoch, text, ...(mentions ? {mentions} : {})})});
-    const until = Date.now() + REPLY_TIMEOUT_MS;
-    while (Date.now() < until) {
-      await new Promise((r) => setTimeout(r, POLL_MS));
-      const turn = ((await json(chatUrl(key, `?message_ids=${encodeURIComponent(sent.message_id)}`))).turns || [])[0];
-      if (turn) d.turns = [...d.turns.filter((t) => t !== pending && t.request?.id !== turn.request?.id), turn];
-      if (key === S.who) renderChat();
-      if (turn?.reply || ['blocked', 'cancelled'].includes(turn?.task?.state)) break;
-    }
-  } catch (e) {
-    d.sendError = e.message;
-    d.turns = d.turns.filter((t) => t !== pending);
+    const results = await Promise.allSettled(deliveries.map((delivery, i) =>
+      sendTurn(key, d, {...delivery, context_epoch: d.epoch, text}, pending[i])));
+    d.sendError = results.flatMap((result, i) => {
+      if (result.status === 'fulfilled') return [];
+      const role = deliveries[i].mentions?.[0];
+      return [role ? `${nameOf(KEY[role])}: ${result.reason.message}` : result.reason.message];
+    }).join(' · ');
   } finally {
+    d.turns = d.turns.filter((turn) => !pending.includes(turn));
     S.sending = false;
     renderList(); if (key === S.who) renderChat();
   }
+}
+
+async function sendTurn(key, data, command, pending) {
+  const sent = await json(chatUrl(key), {method: 'POST', body: JSON.stringify(command)});
+  const until = Date.now() + REPLY_TIMEOUT_MS;
+  while (Date.now() < until) {
+    await new Promise((r) => setTimeout(r, POLL_MS));
+    const turn = ((await json(chatUrl(key, `?message_ids=${encodeURIComponent(sent.message_id)}`))).turns || [])[0];
+    if (!turn) continue;
+    data.turns = [...data.turns.filter((t) => t !== pending && t.request?.id !== turn.request?.id), turn];
+    if (key === S.who) renderChat();
+    if (turn.reply || ['done', 'blocked', 'cancelled'].includes(turn.task?.state)) return;
+  }
+  throw new Error('Reply still pending. The conversation will refresh automatically.');
 }
 
 /* ---------- rendering ---------- */
@@ -311,7 +328,7 @@ function renderGroup() {
   $('agHead').innerHTML = `${face('group', 28)}<b>${GROUP.name}</b>`;
   const intro = `<div class="ag-intro">${face('group', 64)}<h2>${GROUP.name}</h2><p>Ask the team here. What the agents tell each other while they work shows up too.</p></div>`;
   const notes = [d.chatError ? `<p class="ag-err">Could not load the group chat: ${esc(d.chatError)}</p>` : '',
-    d.feedError ? `<p class="ag-note">${esc(d.feedError)}</p>` : '', d.sendError ? `<p class="ag-err">Not sent: ${esc(d.sendError)}</p>` : ''].join('');
+    d.feedError ? `<p class="ag-note">${esc(d.feedError)}</p>` : '', d.sendError ? `<p class="ag-err">${esc(d.sendError)}</p>` : ''].join('');
   const log = $('agLog'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
   log.innerHTML = intro + notes + timeline(d.turns, d.feed).map(postHTML).join('');
   if (atEnd || S.sending) log.scrollTop = log.scrollHeight;
@@ -327,7 +344,7 @@ function renderReplies() {
   btn.innerHTML = `Replies: <b>${REPLIES.find(([k]) => k === S.replyTo)[1]}</b>${icon('chev', 'ag-down')}`;
   btn.setAttribute('aria-expanded', String(!menu.hidden));
   menu.innerHTML = `<p>Who answers your messages</p>${REPLIES.map(([k, l]) => `<button type="button" role="menuitemradio" data-reply="${k}" aria-checked="${k === S.replyTo}">${k === 'all' ? face('group', 22) : face(k, 22)}<span>${l}</span></button>`).join('')}
-    <small>${S.replyTo === 'all' ? 'The Farm Manager coordinates the other two.' : S.replyTo === 'mgr' ? 'The default when you name nobody.' : 'It may consult a teammate.'}</small>`;
+    <small>${S.replyTo === 'all' ? 'Each agent replies here.' : S.replyTo === 'mgr' ? 'The default when you name nobody.' : 'It may consult a teammate.'}</small>`;
 }
 function renderChat() {
   if (S.who === 'group') return renderGroup();
