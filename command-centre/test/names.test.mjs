@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 const OLD = /Aisyah|Wei Jie|\bRavi\b|Daniel/;
 const ROOTS = ['src', 'public', '../helio/src', '../helio/template.html'];
@@ -11,7 +12,7 @@ const files = (p) => (fs.statSync(p).isDirectory() ? fs.readdirSync(p).flatMap((
 
 test('no source file shows the old persona names', () => {
   const hits = [];
-  for (const root of ROOTS) for (const f of files(new URL(`../${root}`, import.meta.url).pathname)) {
+  for (const root of ROOTS) for (const f of files(fileURLToPath(new URL(`../${root}`, import.meta.url)))) {
     if (!/\.(js|html|css)$/.test(f)) continue;
     const text = fs.readFileSync(f, 'utf8');
     text.split('\n').forEach((line, i) => { if (OLD.test(line)) hits.push(`${path.relative(process.cwd(), f)}:${i + 1}`); });

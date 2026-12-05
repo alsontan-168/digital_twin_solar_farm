@@ -10,3 +10,18 @@ export const EVENT_TYPES = [
   'module.replacement_completed', 'optimizer.daily_review', 'report.submitted', 'routine.daily', 'routine.hourly',
   'routine.startup', 'routine.weekly', 'task.waiting', 'vendor_ticket.created', 'vendor_ticket.reply', 'vendor_ticket.visit', 'vendor_ticket.closed',
 ];
+
+const ALIASES = {
+  'vendor_ticket.created': ['ticket.updated'], 'vendor_ticket.reply': ['ticket.updated'], 'vendor_ticket.closed': ['ticket.updated'],
+  'vendor_ticket.visit': ['ticket.updated', 'field.visit'],
+  'isolation.requested': ['isolation.updated'], 'isolation.decided': ['isolation.updated'], 'isolation.expired': ['isolation.updated'],
+  'optimizer.daily_review': ['schedule.daily_review'],
+};
+
+export function emitPlatformEvent(bus, event) {
+  bus.emit('ev', event);
+  bus.emit('ev:' + event.type, event);
+  for (const alias of Object.hasOwn(ALIASES, event.type) ? ALIASES[event.type] : []) {
+    bus.emit('ev:' + alias, { ...event, type: alias, source_type: event.type });
+  }
+}

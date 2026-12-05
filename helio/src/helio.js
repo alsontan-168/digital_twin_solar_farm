@@ -5,9 +5,12 @@ import CSS from './helio.css';
 import {mountRadialMenu,menuItems} from './radial-menu.js';
 import {mountAgents,askAgent} from './agents.js';
 
+import {STORIES,STORY_ORDER} from './story.js';
+import {showStory,leaveStory,playAllStories} from './stories.js';
+
 const $=id=>document.getElementById(id);
 const boot=window.__boot||{step(){},done(){}};
-const S={tab:"overview",live:false};
+const S={tab:"overview",story:STORY_ORDER[0],live:false};
 const ORIGIN=location.origin==="null"?"*":location.origin;
 
 const css=document.createElement("style");css.textContent=CSS;document.head.append(css);
@@ -17,10 +20,18 @@ document.body.insertAdjacentHTML("beforeend",`<section id="offline" hidden role=
 <button type="button" id="retry" class="btn pri">Try again</button></section>`);
 
 /* ---------- live views ---------- */
+function syncFarmStory(f){
+  f.contentDocument?.body?.classList.toggle("story",S.tab==="story");
+}
+function selectStory(id){
+  S.story=id;
+  S.tab="story";
+  render();
+}
 function frame(id,src,title,style){
   if($(id))return $(id);
   const f=document.createElement("iframe");f.id=id;f.title=title;f.src=src;
-  f.addEventListener("load",()=>{try{const st=f.contentDocument.createElement("style");st.textContent=style;f.contentDocument.head.append(st);bindMenuKeys(f.contentDocument)}catch{}});
+  f.addEventListener("load",()=>{try{const st=f.contentDocument.createElement("style");st.textContent=style;f.contentDocument.head.append(st);bindMenuKeys(f.contentDocument);if(id==="tfarm")syncFarmStory(f)}catch{}});
   document.body.append(f);return f;
 }
 function render(){
@@ -28,7 +39,9 @@ function render(){
   $("offline").hidden=S.live;
   if(!S.live)return;
   // Helio's Dashboard tab is the dashboard: hide the farm page's own shortcut to it
-  frame("tfarm","index.html","Live 3D solar farm","#dashCard,#dashView{display:none!important}");
+  const farm=frame("tfarm","index.html","Live 3D solar farm","#dashCard,#dashView,body.story #ctrl{display:none!important}");
+  syncFarmStory(farm);
+  if(S.tab==="story")showStory(S.story);else leaveStory();
   if(S.tab==="agents")mountAgents();
   if(S.tab==="dashboard"){
     const known=!!$("tdash"),f=frame("tdash","dashboard.html","Command Centre dashboard","");
@@ -49,8 +62,14 @@ function go(tab) {
   S.tab = tab;
   render();
 }
-const destinations = menuItems(go);
-const bindMenuKeys = mountRadialMenu(destinations, () => S);
+document.addEventListener("click", e => {
+  if (S.live && e.target.closest("#playAllStories")) playAllStories(selectStory);
+});
+const destinations = menuItems(go, STORY_ORDER.map((id,index) => ({
+  id, label:"Story "+(index+1), description:STORIES[id].title,
+  action:()=>selectStory(id), available:()=>S.live
+})));
+const bindMenuKeys = mountRadialMenu(destinations, () => S.tab === "story" ? S.story : S.tab);
 
 /* ---------- start: is the platform behind this page? ---------- */
 function checkLive(){

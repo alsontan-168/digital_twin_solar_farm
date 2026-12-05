@@ -72,7 +72,7 @@ The Active alert card shows the progress (dots), and the investigation report li
 - In the 3D view only the speaking agent shows a name tag (name | role, e.g. "Ravi | Field Ops Manager") and bubble; the others are coloured dots (name on hover).
   Once the case card is visible the bubble text is dropped, since the card carries it. Block labels are removed.
 - The big page title is replaced by a small breadcrumb at the top left (Helio / page · scenario).
-- The floating quick menu opens Overview, Dashboard and Agents, with three reserved story slots. Click the floating button or tap Tab to open it. Hold Tab, point and release for quick selection. Arrow keys or WASD select a destination, Enter confirms and Esc closes the menu.
+- The floating quick menu opens Overview, Dashboard and Agents, and three stories (Dust on six strings, Cracked panel and After the rain). Click the floating button or tap Tab to open it. Hold Tab, point and release for quick selection. Arrow keys or WASD select a destination, Enter confirms and Esc closes the menu.
 - **Dashboard** follows the team: it is the team's Command Centre dashboard on the team's platform backend.
   - **Live** (Helio opened through the gateway, `http://127.0.0.1:8080/helio.html`, backend answering `/health`):
     the tab shows `dashboard.html` from the Command Centre in a full-screen iframe. Same look and data as the team's

@@ -14,16 +14,14 @@ const paths = {
 };
 const icon = (id, attrs = '') => `<svg ${attrs} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[id]}"/></svg>`;
 
-export function menuItems(go) {
+export function menuItems(go, stories) {
   const pages = [
     {id:'overview', label:'Overview', description:'Explore the 3D farm'},
     {id:'dashboard', label:'Dashboard', description:'View plant performance'},
     {id:'agents', label:'Agents', description:'Meet the operations team'},
   ];
-  const stories = [1, 2, 3].map(number => ({
-    id:'story-' + number, label:'Story ' + number, description:'Coming soon', icon:icon('story')
-  }));
-  return [...pages.map(page => ({...page, icon:icon(page.id), action:()=>go(page.id)})), ...stories];
+  return [...pages.map(page => ({...page, icon:icon(page.id), action:()=>go(page.id)})),
+    ...stories.map(story => ({...story, icon:icon('story')}))];
 }
 
 function floatingButton(button, open) {
@@ -79,7 +77,7 @@ function floatingButton(button, open) {
   button.onclick=e=>{if (!suppressClick || !e.detail) open(); suppressClick=false;};
 }
 
-export function mountRadialMenu(items, state) {
+export function mountRadialMenu(items, currentId) {
   const style=document.createElement('style'); style.textContent=css; document.head.append(style);
   const button=document.createElement('button');
   button.className='rm-trigger'; button.type='button'; button.setAttribute('aria-label','Open quick menu');
@@ -108,12 +106,12 @@ export function mountRadialMenu(items, state) {
   function paint() {
     const sectors=items.map((item,i) => {
       const angle=i*step*Math.PI/180, [x,y]=point(150,angle), [dx,dy]=point(3,angle);
-      const current=state().tab===item.id;
+      const current=currentId()===item.id;
       return `<g class="rm-segment" role="button" data-index="${i}"
         aria-label="${item.label}${current?', current':''}" aria-current="${current?'page':'false'}"
-        aria-description="${item.description}" aria-disabled="${!item.action}"
+        aria-description="${item.description}" aria-disabled="${item.available?.() === false}"
         style="--delay:${i*16}ms;--x:${dx}px;--y:${dy}px">
-        <g class="rm-tile"><g transform="rotate(${i*step})">
+        <title>${item.description}</title><g class="rm-tile"><g transform="rotate(${i*step})">
           <path class="rm-card" d="${face}"/><path class="rm-lip" d="${lip}"/>
           ${current?'<path class="rm-current" d="M-5 -189l5 5 5-5z"/>':''}
         </g><g transform="translate(${x} ${y})">
@@ -161,7 +159,7 @@ export function mountRadialMenu(items, state) {
     setTimeout(()=>{
       dialog.close(); dialog.classList.remove('closing'); closing=false;
       lastFocus?.focus({preventScroll:true});
-      if(item && item.id!==state().tab) item.action?.();
+      if(item && item.id!==currentId() && item.available?.()!==false) item.action?.();
     },matchMedia('(prefers-reduced-motion: reduce)').matches?0:90);
   }
   function direction(e) {
@@ -173,7 +171,7 @@ export function mountRadialMenu(items, state) {
     if(!e.target.closest('.rm-segment')) {close();return;}
     const i=Number(e.target.closest('.rm-segment').dataset.index);
     select(i,true);
-    if(items[i].action) close(true);
+    if(items[i].available?.()!==false) close(true);
   };
   dialog.oncancel=e=>{e.preventDefault();close();};
   function bindKeys(doc) {

@@ -5,20 +5,15 @@
 import { CFG } from './api.js';
 import { bus } from './bus.js';
 
-import { EVENT_TYPES } from './eventTypes.js';
+import { EVENT_TYPES, emitPlatformEvent } from './eventTypes.js';
+import { liveHeld } from './replay.js';
 export { EVENT_TYPES };
-// platform event → extra frontend event(s) emitted with the same payload
-const ALIASES = {
-  'vendor_ticket.created': ['ticket.updated'], 'vendor_ticket.reply': ['ticket.updated'], 'vendor_ticket.closed': ['ticket.updated'],
-  'vendor_ticket.visit': ['ticket.updated', 'field.visit'],
-  'isolation.requested': ['isolation.updated'], 'isolation.decided': ['isolation.updated'], 'isolation.expired': ['isolation.updated'],
-  'optimizer.daily_review': ['schedule.daily_review'],
-};
 
 let es = null, lastSeq = null, retry = 1000, seen = new Set();
 export const sseState = { connected: false };
 
 function handle(raw, namedType) {
+  if (liveHeld()) return;
   let msg;
   try { msg = JSON.parse(raw.data); } catch (e) { return; }
   if (!msg || typeof msg !== 'object') return;
@@ -35,9 +30,7 @@ function handle(raw, namedType) {
   // incident.step action/observation; they are not agent work, so they are not shown
   if (type === 'incident.step' && ev.data.agent === 'human' && (ev.data.kind === 'observation' || ev.data.kind === 'action')) return;
   if (type === 'sim.reset') { seen.clear(); lastSeq = null; }
-  bus.emit('ev', ev);
-  bus.emit('ev:' + type, ev);
-  for (const alias of ALIASES[type] || []) bus.emit('ev:' + alias, { ...ev, type: alias, source_type: type });
+  emitPlatformEvent(bus, ev);
   if (type === 'telemetry.tick' || type === 'data.tick') bus.emit('tick', ev);
 }
 

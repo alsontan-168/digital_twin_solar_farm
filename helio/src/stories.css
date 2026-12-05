@@ -1,0 +1,120 @@
+/* Helio · Storylines: the farm is the stage. Everything here floats at the edges in small glass cards, and the
+   overlay itself lets clicks through to the farm. */
+#story{position:fixed;inset:0;z-index:6;display:none;pointer-events:none;color:#eef1f4;font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --lime:#8fe33a;--ease:cubic-bezier(.2,.8,.2,1);--side:16px}
+@media (min-width:900px){body.sbo #story{--side:296px}}
+body.live[data-tab=story] #story{display:block}
+.st-region>*{pointer-events:auto}
+#story button{font:inherit;color:inherit;cursor:pointer}
+#story :focus-visible{outline:2px solid var(--lime);outline-offset:2px}
+#story code{padding:0 5px;border-radius:5px;font:12.5px "JetBrains Mono",ui-monospace,monospace;background:rgba(255,255,255,.1)}
+#story h2,#story h3{margin:0}
+.st-bar,.st-glass{background:rgba(10,16,13,.78);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 18px 44px rgba(0,0,0,.38)}
+.st-glass{position:absolute;border-radius:18px;padding:16px 18px}
+.st-tag{display:inline-block;padding:2px 9px;border-radius:999px;background:rgba(143,227,58,.16);color:#c6ef7a;font-size:11.5px;font-weight:600;letter-spacing:.03em;white-space:nowrap}
+.st-row{display:flex;flex-wrap:wrap;gap:8px}
+.st-btn{padding:8px 14px;border-radius:11px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.06);font-weight:600;white-space:nowrap}
+.st-btn:hover:not(:disabled){background:rgba(255,255,255,.14)}
+.st-btn[aria-pressed=true],.st-btn[aria-expanded=true]{background:rgba(255,255,255,.16)}
+.st-btn.pri{background:var(--lime);border-color:var(--lime);color:#142006}.st-btn.pri:hover:not(:disabled){background:#a6ef5c}
+.st-btn:disabled{opacity:.45;cursor:not-allowed}
+.st-small{margin:8px 0 0;color:rgba(238,241,244,.6);font-size:12.5px}
+.st-kicker{margin:0 0 4px;color:rgba(238,241,244,.6);font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;font-variant-numeric:tabular-nums}
+.st-av{flex:none;width:34px;height:34px;border-radius:50%;display:inline-grid;place-items:center;overflow:hidden;border:2.5px solid var(--ac,#9aa3ad);background:rgba(255,255,255,.08);font:700 10px system-ui;color:#fff}
+.st-av svg{width:100%;height:100%;display:block}
+
+
+/* the bar: one slim line at the top, centred over the farm */
+.st-bar{position:absolute;top:14px;left:calc(var(--side) + 60px);right:16px;margin:0 auto;width:max-content;max-width:calc(100% - var(--side) - 76px);
+  display:flex;align-items:center;gap:12px;padding:7px 8px 7px 14px;border-radius:16px;overflow:hidden;transition:left .26s var(--ease)}
+.st-name{font-size:15px;font-weight:650;white-space:nowrap}
+.st-farm{display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:10px;background:rgba(255,255,255,.06);white-space:nowrap}
+.st-farm b{font-variant-numeric:tabular-nums;font-weight:600}.st-farm small{color:rgba(238,241,244,.6)}
+.st-dot{width:8px;height:8px;border-radius:50%;background:#9aa3ad}.st-dot[data-on=true]{background:var(--lime);box-shadow:0 0 0 4px rgba(143,227,58,.18)}
+.st-dots{display:flex;gap:5px}
+.st-dots i{width:22px;height:5px;border-radius:3px;background:rgba(255,255,255,.18);transition:background .4s}
+.st-dots i[data-state=done]{background:var(--lime)}.st-dots i[data-state=now]{background:#f4d27a}
+.st-ctl{display:flex;gap:6px}
+.st-ctl .st-btn{padding:6px 12px}
+.st-progress{position:absolute;left:0;bottom:0;height:2px;width:var(--p);background:var(--lime);transition:width .3s}
+
+/* the live farm menu, under the bar */
+.st-menu{top:68px;right:16px;width:340px;display:flex;flex-direction:column;gap:10px}
+.st-menu-head{margin:0;color:rgba(238,241,244,.85)}
+.st-note{margin:0;padding:9px 12px;border-radius:11px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);font-size:13px}
+.st-note.busy{border-color:#f4b223}.st-note.bad{border-color:#ef5b4c}
+.st-confirm{padding:12px;border-radius:12px;border:1px solid #f4b223;background:rgba(244,178,35,.08)}
+.st-confirm p{margin:0 0 10px;font-size:13px}
+
+/* before playing: one short card at the lower left */
+.st-intro{left:var(--side);bottom:24px;width:420px;max-height:calc(100vh - 120px);overflow-y:auto;scrollbar-width:thin;transition:left .26s var(--ease)}
+.st-intro h2{margin:8px 0 6px;font-size:26px;font-weight:700;letter-spacing:-.01em}
+.st-pitch{margin:0;color:rgba(238,241,244,.85);font-size:14.5px}
+.st-cast{display:flex;flex-wrap:wrap;gap:6px 14px;margin:12px 0 14px;font-size:12.5px;color:rgba(238,241,244,.8)}
+.st-cast span{display:flex;align-items:center;gap:6px}.st-cast .st-av{width:28px;height:28px}
+#stIntro #playAllStories{margin-top:8px}
+.st-play{width:100%;padding:11px 14px;font-size:15px}
+.st-steps{list-style:none;margin:12px 0 0;padding:0}
+.st-steps li{display:flex;gap:11px;padding:7px 0;border-top:1px solid rgba(255,255,255,.08)}
+.st-steps li:first-child{border-top:0}
+.st-steps b{display:block;font-weight:600;font-size:13.5px}.st-steps small{color:rgba(238,241,244,.6);font-size:12px}
+.st-steps li.next b{color:#f4d27a}
+.st-mark{flex:none;width:18px;height:18px;margin-top:1px;border-radius:50%;border:2px solid rgba(255,255,255,.3)}
+.st-mark[data-reached=true]{border-color:var(--lime);background:var(--lime) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23142006' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 5 5 9-10'/%3E%3C/svg%3E") center/12px no-repeat}
+.st-steps li.next .st-mark{border-color:#f4b223}
+
+/* while playing: the caption at the lower left */
+.st-caption{left:var(--side);bottom:24px;width:440px;border-left:4px solid var(--ac,var(--lime));animation:st-in .5s var(--ease);transition:left .26s var(--ease)}
+.st-caption h2{font-size:25px;font-weight:700;line-height:1.2;letter-spacing:-.01em}
+.st-caption ul,.st-msg ul{margin:8px 0 0;padding:0;list-style:none}
+.st-caption li{position:relative;padding:3px 0 3px 18px;font-size:15px;color:rgba(238,241,244,.9)}
+.st-caption li::before,.st-msg li::before{content:"";position:absolute;left:3px;top:.72em;width:6px;height:6px;border-radius:50%;background:var(--ac,var(--lime))}
+.st-by{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:13px;color:rgba(238,241,244,.75)}.st-by .st-av{width:28px;height:28px}
+@keyframes st-in{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* the end: what it saved */
+.st-end{left:50%;bottom:24px;transform:translateX(-50%);width:min(640px,calc(100% - 32px));text-align:center;border-top:4px solid var(--lime);animation:st-up .6s var(--ease)}
+.st-end h2{font-size:26px;font-weight:700;margin-bottom:14px}
+.st-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:16px}
+.st-stats div{padding:10px 6px;border-radius:12px;background:rgba(255,255,255,.06)}
+.st-stats b{display:block;font-size:26px;font-weight:750;color:#c6ef7a;font-variant-numeric:tabular-nums}
+.st-stats span{font-size:12.5px;color:rgba(238,241,244,.7)}
+.st-end .st-row{justify-content:center}
+@keyframes st-up{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translateX(-50%)}}
+
+/* the group chat: Solar Operations, on the right, as in the Agents tab */
+.st-chat{right:16px;bottom:24px;width:380px;max-height:calc(100vh - 112px);display:flex;flex-direction:column;padding:0;background:rgba(14,18,22,.84)}
+.st-chat-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.08)}
+.st-chat-head b{display:block;font-size:14.5px}.st-chat-head span{font-size:12px;color:rgba(238,241,244,.55)}
+.st-stack{display:flex}.st-stack .st-av{width:28px;height:28px;margin-left:-8px;border-width:2px}.st-stack .st-av:first-child{margin-left:0}
+.st-chat ol{flex:1;min-height:0;overflow-y:auto;margin:0;padding:4px 14px 10px;list-style:none;scrollbar-width:thin}
+.st-msg{padding:12px 0;border-top:1px solid rgba(255,255,255,.07)}.st-msg:first-child{border-top:0}
+.st-msg.new{animation:st-in .45s var(--ease)}
+.st-msg header{display:flex;align-items:center;gap:10px}
+.st-msg header div{flex:1;min-width:0;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 8px}
+.st-msg header b{font-size:13.5px}.st-msg header span{font-size:12px;color:rgba(238,241,244,.55)}
+.st-msg header time{font-size:12px;color:rgba(238,241,244,.45);font-variant-numeric:tabular-nums}
+.st-msg h3{margin:8px 0 0 44px!important;font-size:14.5px;font-weight:650;line-height:1.3}
+.st-msg ul{margin-left:44px}
+.st-msg li{position:relative;padding:2px 0 2px 15px;font-size:13px;color:rgba(238,241,244,.85)}
+.st-msg li::before{left:2px;width:5px;height:5px}
+.st-msg details{margin:6px 0 0 44px;font-size:12.5px;color:rgba(238,241,244,.55)}
+.st-msg summary{cursor:pointer;width:max-content}.st-msg details p{margin:6px 0 0;color:rgba(238,241,244,.75)}
+.st-typing{display:flex;align-items:center;gap:8px;padding:10px 0 4px;font-size:13px;color:rgba(238,241,244,.7)}
+.st-typing .st-av{width:26px;height:26px}
+.st-typing i{width:5px;height:5px;border-radius:50%;background:var(--ac);animation:st-dot 1.2s infinite}
+.st-typing i:nth-of-type(2){animation-delay:.15s}.st-typing i:nth-of-type(3){animation-delay:.3s}
+@keyframes st-dot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-3px)}}
+
+@media (max-width:1100px){.st-chat{width:320px}}
+@media (max-width:1000px){.st-chat{display:none}.st-caption,.st-intro{width:auto;right:16px}}
+@media (max-width:700px){.st-name,.st-farm small{display:none}.st-menu{left:16px;width:auto}}
+@media (prefers-reduced-motion:reduce){#story *{animation:none!important;transition:none!important}}
+
+/* The shower belongs to the walkthrough, so it clears as soon as the story advances. */
+#story.st-raining::before{content:"";position:absolute;inset:0;pointer-events:none;background-color:rgba(33,55,78,.25);
+  background-image:radial-gradient(ellipse 1px 6px at 23px 17px,rgba(213,233,246,.58) 70%,transparent),
+    radial-gradient(ellipse 1px 4px at 9px 28px,rgba(213,233,246,.4) 70%,transparent);
+  background-size:63px 89px,97px 67px;animation:st-rainfall .65s linear infinite}
+@keyframes st-rainfall{to{background-position:0 89px,0 67px}}
+@media(prefers-reduced-motion:reduce){#story.st-raining::before{animation:none}}
