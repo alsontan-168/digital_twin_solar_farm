@@ -1,0 +1,59 @@
+name: checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  static:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci
+      - run: uv sync --locked
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Type-error baseline only shrinks
+        if: github.event_name == 'pull_request'
+        run: |
+          git fetch --depth=1 origin "$GITHUB_BASE_REF"
+          node scripts/check-type-baseline.mjs "origin/$GITHUB_BASE_REF"
+
+  api:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci
+      - run: uv sync --locked
+      - uses: actions/cache@v4
+        with:
+          path: .vendor
+          key: vsf-${{ runner.os }}-${{ hashFiles('scripts/vsf-platform.json') }}
+      - run: npm run vsf:setup
+      - run: npm run test:api
+
+  apps:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: astral-sh/setup-uv@v6
+      - run: npm ci
+      - run: uv sync --locked
+      - run: npm ci --prefix helio && npm ci --prefix command-centre
+      - run: npx --prefix helio playwright install --with-deps chromium
+      - run: npm run test:apps
