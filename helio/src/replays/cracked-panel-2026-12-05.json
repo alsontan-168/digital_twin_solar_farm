@@ -82,7 +82,24 @@
       "Drone at 90% battery queued for 11:00 MYT to compare neighboring panels.",
       "Forecast: no rain, wind below the drone’s limit, sunlight levels unknown.",
       "Image references and capture conditions requested; no findings or diagnosis yet."
-     ]
+     ],
+     "chart": {
+      "title": "Wind at the planned drone flight",
+      "scale": 8,
+      "unit": " m/s",
+      "rows": [
+       {
+        "label": "Forecast at 11:00",
+        "value": 2.5
+       },
+       {
+        "label": "Drone limit",
+        "value": 8,
+        "muted": true
+       }
+      ],
+      "note": "Wind was within the flight limit. Sunlight still needed checking on site."
+     }
     }
    }
   },

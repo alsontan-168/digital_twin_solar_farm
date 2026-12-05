@@ -28,6 +28,7 @@ head = head.replace("const $ = (id) => document.getElementById(id);",
                     "import { connectEvents, sseState } from '../shared/sse.js';\n"
                     "import { store, startStore, refreshAll, invState, stringRatio, STATE_LABEL, fmt, agentKey } from '../shared/store.js';\n"
                     "import { createReplay } from '../shared/replay.js';\n"
+                    "import { createDirector, createShotQueue } from '../shared/director.js';\n"
                     "import { decisionOf } from '../shared/text.js';\n"
                     "import { clay } from '../shared/avatar.js';\n"
                     "import { createWeatherFx, fxFromWeather, sound } from '../shared/weatherfx.js';\n"

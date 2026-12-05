@@ -53,7 +53,7 @@ def test_a_bad_model_answer_is_refused_rather_than_shown() -> None:
         raise AssertionError(f"accepted {json.dumps(bad)}")
 
 
-@pytest.mark.parametrize("name", ["dust-2026-12-05.json", "cracked-panel-2026-12-05.json"])
+@pytest.mark.parametrize("name", ["dust-2026-12-05.json", "cracked-panel-2026-12-05.json", "rain-2026-12-05.json"])
 def test_each_recorded_story_has_a_plain_version_of_every_message(name: str) -> None:
     body = json.loads(Path("helio/src/replays", name).read_text(encoding="utf-8"))
     said = spoken(body["events"])

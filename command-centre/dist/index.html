@@ -52,6 +52,12 @@ button{font:inherit;color:inherit}
 #brand svg{flex:none}
 #brand .t{font-weight:700;font-size:15px;line-height:1.2}
 #brand .s{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#farmCamera{display:none;top:78px;left:14px;gap:2px;padding:3px;background:rgba(18,23,22,.94)}
+body.story #farmCamera{display:flex}
+body.story .tag .name,body.story .hot{pointer-events:none}
+#cameraFollow[aria-pressed=true]{background:#35442e;color:#d5f2b7}
+#cameraOut,#cameraIn{font-size:20px}
+@media(max-width:760px){#farmCamera{top:100px;left:6px}#farmCamera .ib{padding:0 7px}}
 #ctrl{left:50%;bottom:16px;transform:translateX(-50%);flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
 .ib{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:0 12px;border-radius:10px;border:0;background:transparent;cursor:pointer;font-weight:600;font-size:13px}
 .ib:hover{background:rgba(255,255,255,.08)}
@@ -178,6 +184,12 @@ button{font:inherit;color:inherit}
 <div id="hint" class="hud">Click a character, an inverter or a panel</div>
 <div id="toasts" aria-live="polite"></div>
 
+<div id="farmCamera" class="hud" role="group" aria-label="Farm camera">
+  <button id="cameraOut" class="ib" type="button" aria-label="Zoom out">−</button>
+  <button id="cameraIn" class="ib" type="button" aria-label="Zoom in">+</button>
+  <button id="cameraHome" class="ib" type="button">Farm view</button>
+  <button id="cameraFollow" class="ib" type="button" aria-pressed="true" hidden>Follow action</button>
+</div>
 <div id="ctrl" class="hud" role="toolbar" aria-label="Simulation clock">
   <button id="play" class="ib" type="button" aria-label="Play" data-paused="1">
     <svg class="pa" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor"/></svg>
