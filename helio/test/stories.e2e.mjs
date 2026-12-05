@@ -146,6 +146,20 @@ test('the whole conversation stays in the chat, and each agent\'s own words are 
   await page.close();
 });
 
+test('opening or switching a story frames the whole farm', async () => {
+  reset();
+  const page = await openStory('dust');
+  const homes = async () => (await farmGot(page)).filter((m) => m.action === 'focus' && m.on === 'home').length;
+  await farm(page).evaluate(() => new Promise((r) => setTimeout(r, 300)));
+  const first = await homes();
+  assert.ok(first >= 1, 'the story opens on the whole farm');
+  await page.getByRole('button', {name: 'Open quick menu'}).click();
+  await page.getByRole('button', {name: 'Story 2', exact: true}).locator('text').click();
+  await farm(page).evaluate(() => new Promise((r) => setTimeout(r, 300)));
+  assert.ok(await homes() > first, 'and so does switching to another story');
+  await page.close();
+});
+
 test('the story waits for the farm before it plays', async () => {
   reset(); farmReady = false;
   const page = await openStory('dust', {replaySpeed: 20});

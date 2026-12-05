@@ -698,18 +698,70 @@ const replay = createReplay({
   onStart: () => { replayPace = 3; resetScene(); },
   onStop: () => { replayPace = 1; resetScene(); clock.sync(); refreshAll(); },
 });
+// the director: during a replay the camera follows whoever the story is about at that moment
+const director = createDirector();
+// wide enough that the rows, roads and buildings around the subject stay in view
+const SHOT_DIST = { agent: 52, drone: 60, robot: 52, technician: 52 };
+function film(shot) {
+  document.body.dataset.shot = shot.on === 'agent' ? shot.id : shot.on; // what the camera is on, for tests
+  if (shot.on === 'home') { if (cardAgent || cardInfo) closeCard(); else { focus = null; homeAnim = { t: 0 }; } return; } // the whole farm
+  if (shot.on === 'issue') {
+    // the outlined strings, or the hot panel
+    const at = zone.visible ? zoneAnchor.clone() : hotspot.visible ? hotspot.position.clone() : null;
+    if (at) { focus = { point: at, t: 0, dist: zone.visible ? 56 : 48 }; homeAnim = null; }
+    return;
+  }
+  const subject = shot.on === 'drone' ? { root: drone } : shot.on === 'robot' ? { root: robot }
+    : shot.on === 'technician' ? (tech.a && tech.a.char) : shot.on === 'agent' ? AGENTS[shot.id] : null;
+  if (subject && subject.root) { focus = { agent: subject, t: 0, dist: SHOT_DIST[shot.on] }; homeAnim = null; }
+}
+const shots = createShotQueue({ film });
+const followButton = $('cameraFollow');
+function syncCameraControls() {
+  followButton.hidden = !store.replaying;
+  followButton.setAttribute('aria-pressed', String(shots.following));
+}
+function takeCamera() {
+  focus = null;
+  homeAnim = null;
+  intro = null;
+  if (store.replaying) {
+    shots.pause();
+    syncCameraControls();
+  }
+}
+function zoomCamera(factor) {
+  takeCamera();
+  const offset = camera.position.clone().sub(controls.target);
+  offset.setLength(THREE.MathUtils.clamp(offset.length() * factor, controls.minDistance, controls.maxDistance));
+  camera.position.copy(controls.target).add(offset);
+  controls.update();
+}
+$('cameraOut').onclick = () => zoomCamera(1.5);
+$('cameraIn').onclick = () => zoomCamera(1 / 1.5);
+$('cameraHome').onclick = () => { takeCamera(); film({ on: 'home' }); };
+followButton.onclick = () => {
+  if (shots.following) takeCamera();
+  else { shots.resume(); syncCameraControls(); }
+};
+controls.addEventListener('start', takeCamera);
 addEventListener('message', (e) => {
   const m = e.data;
   if (e.origin !== location.origin || e.source !== parent || !m || m.type !== 'vsf:replay') return;
   if (m.action === 'hello') parent.postMessage({ type: 'vsf:replay-ready' }, location.origin);
   else if (m.action === 'focus') {
-    // the camera flies to the outlined strings, or back to the whole farm
-    const at = zone.visible ? zoneAnchor.clone() : hotspot.visible ? hotspot.position.clone() : null;
-    if (m.on === 'issue' && at) { focus = { point: at, t: 0, dist: zone.visible ? 32 : 18 }; homeAnim = null; }
-    else if (m.on === 'home') { focus = null; homeAnim = { t: 0 }; }
+    // Helio's chapters: the end pulls back wide once the last shot has held; the director already films the problem
+    if (m.on === 'home' && !store.replaying) shots.now({ on: 'home' });
+    else if (m.on === 'home') { const wait = director.remaining(); director.end(); shots.after(wait * 1000, { on: 'home' }); }
+    else if (m.on === 'issue' && !director.filming) shots.now({ on: 'issue' });
   }
-  else if (m.action === 'start') replay.start();
-  else if (m.action === 'event') replay.event(m.ev);
-  else if (m.action === 'stop') replay.stop();
+  else if (m.action === 'start') { director.reset(); shots.reset(); replay.start(); syncCameraControls(); shots.now({ on: 'home' }); }
+  else if (m.action === 'event') {
+    replay.event(m.ev);
+    const shot = director.take(m.ev);
+    if (shot) shots.later(shot); // after the farm has drawn the event (zone, drone, technician)
+  }
+  else if (m.action === 'stop') { director.reset(); shots.reset(); replay.stop(); syncCameraControls(); shots.now({ on: 'home' }); }
 });
+setInterval(() => { const shot = director.tick(); if (shot) shots.now(shot); }, 250); // a shot that waited its turn
 parent.postMessage({ type: 'vsf:replay-ready' }, location.origin);

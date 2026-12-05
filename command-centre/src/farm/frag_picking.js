@@ -20,7 +20,7 @@ canvas.addEventListener('pointerdown', (e) => { down = [e.clientX, e.clientY]; }
 canvas.addEventListener('pointerup', (e) => {
   if (!down) return;
   const moved = Math.hypot(e.clientX - down[0], e.clientY - down[1]); down = null;
-  if (moved > 6) return;
+  if (moved > 6 || document.body.classList.contains('story')) return;
   const p = pick(e);
   if (DASH && !(p && p.agent)) return dashPick(p);
   if (!p) closeCard();
@@ -49,4 +49,3 @@ canvas.addEventListener('pointermove', (e) => {
   } else tipEl.hidden = true;
 });
 canvas.addEventListener('pointerleave', () => { tipEl.hidden = true; });
-controls.addEventListener('start', () => { homeAnim = null; intro = null; });

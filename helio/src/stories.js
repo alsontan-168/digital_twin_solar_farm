@@ -345,6 +345,7 @@ export function showStory(id) {
   if (next !== S.id) { S.confirm = false; S.menu = false; S.pending = null; stopReplay({quiet: true}); }
   S.id = next;
   farmStage(true); pingFarm();
+  if (!R) toFarm({action: 'focus', on: 'home'}); // a story opens on the whole farm
   render(); refresh();
   clearInterval(S.timer);
   S.timer = setInterval(() => { if (document.body.dataset.tab === 'story') { farmStage(true); refresh(); } else clearInterval(S.timer); }, 3000);
