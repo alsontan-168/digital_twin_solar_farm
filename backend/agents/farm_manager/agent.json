@@ -1,0 +1,50 @@
+{
+  "id": "farm_manager",
+  "label": "Farm Manager",
+  "platform_role": "mgr",
+  "sources": [
+    "operations-group",
+    "vsf-platform"
+  ],
+  "tools": [
+    "create_incident",
+    "decide_approval",
+    "decide_isolation",
+    "estimate_loss",
+    "get_command",
+    "get_device_realtime",
+    "get_energy_report",
+    "get_incident",
+    "get_isolation",
+    "get_optimizer_findings",
+    "get_optimizers",
+    "get_plant_status",
+    "get_task",
+    "get_vendor_ticket",
+    "get_weather_forecast",
+    "handoff",
+    "list_alarms",
+    "list_anomalies",
+    "list_approvals",
+    "list_assets",
+    "list_reports",
+    "log_step",
+    "query_history",
+    "rank_optimizers",
+    "search_history",
+    "submit_report",
+    "update_incident",
+    "consult_peer",
+    "query_supabase",
+    "schedule_recheck",
+    "search_chat_history"
+  ],
+  "skills": [
+    "scenarios/soiling",
+    "scenarios/soiling-partial",
+    "scenarios/module-repair",
+    "scenarios/rain",
+    "scenarios/shading",
+    "scenarios/daily-report"
+  ]
+}

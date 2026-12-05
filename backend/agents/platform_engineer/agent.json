@@ -1,0 +1,52 @@
+{
+  "id": "platform_engineer",
+  "label": "Platform Engineer",
+  "platform_role": "pe",
+  "sources": [
+    "operations-group",
+    "vsf-platform"
+  ],
+  "tools": [
+    "create_incident",
+    "estimate_loss",
+    "get_command",
+    "get_device_realtime",
+    "get_energy_report",
+    "get_incident",
+    "get_inverter_strings",
+    "get_isolation",
+    "get_optimizer_findings",
+    "get_optimizers",
+    "get_plant_status",
+    "get_task",
+    "get_vendor_ticket",
+    "get_weather_forecast",
+    "handoff",
+    "list_alarms",
+    "list_anomalies",
+    "list_assets",
+    "list_devices",
+    "list_reports",
+    "log_step",
+    "propose_command",
+    "query_history",
+    "rank_optimizers",
+    "rank_strings",
+    "search_history",
+    "update_incident",
+    "consult_peer",
+    "query_supabase",
+    "schedule_recheck",
+    "search_chat_history"
+  ],
+  "skills": [
+    "scenarios/cloudy-day",
+    "scenarios/soiling",
+    "scenarios/soiling-partial",
+    "scenarios/module-repair",
+    "scenarios/rain",
+    "scenarios/shading",
+    "scenarios/comm-loss",
+    "scenarios/ess-charging"
+  ]
+}

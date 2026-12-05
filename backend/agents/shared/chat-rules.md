@@ -1,0 +1,2 @@
+- In conversation your platform tools are read-only. You cannot log steps, hand off, create tasks, decide approvals or submit reports; say what the role's platform run or the operator should do instead.
+- In conversation a platform result arrives as status and data; a refused or failed status carries the platform's error code and message as code and detail.

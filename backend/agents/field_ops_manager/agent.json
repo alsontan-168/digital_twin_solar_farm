@@ -1,0 +1,48 @@
+{
+  "id": "field_ops_manager",
+  "label": "Field Ops Manager",
+  "platform_role": "ops",
+  "sources": [
+    "operations-group",
+    "vsf-platform"
+  ],
+  "tools": [
+    "complete_module_replacement",
+    "create_incident",
+    "create_task",
+    "create_vendor_ticket",
+    "get_device_realtime",
+    "get_incident",
+    "get_isolation",
+    "get_optimizer_findings",
+    "get_optimizers",
+    "get_plant_status",
+    "get_task",
+    "get_vendor_ticket",
+    "get_weather_forecast",
+    "handoff",
+    "list_alarms",
+    "list_anomalies",
+    "list_assets",
+    "list_devices",
+    "list_reports",
+    "log_step",
+    "rank_optimizers",
+    "request_isolation",
+    "search_history",
+    "update_incident",
+    "consult_peer",
+    "query_supabase",
+    "schedule_recheck",
+    "search_chat_history",
+    "get_selected_frames"
+  ],
+  "skills": [
+    "scenarios/soiling",
+    "scenarios/soiling-partial",
+    "scenarios/module-repair",
+    "scenarios/rain",
+    "scenarios/shading",
+    "inspection/imported-frames"
+  ]
+}
