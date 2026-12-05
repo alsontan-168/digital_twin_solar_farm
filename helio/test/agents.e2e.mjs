@@ -425,7 +425,7 @@ test('each agent picks its model and thinking level in Settings, saved with the 
   assert.equal(await page.locator('#agSave').isDisabled(), true);
   await page.getByRole('radio', {name: 'Astra'}).check();
   const effort = page.getByRole('radio', {name: 'Extra high'});
-  await page.locator('label').filter({has: effort}).getByText('Extra high', {exact: true}).click();
+  await page.locator('label').filter({has: effort}).click();
   assert.equal(await effort.isChecked(), true);
   assert.equal(await page.locator('#agSaveState').innerText(), 'Unsaved changes');
   await page.click('#agSave');
