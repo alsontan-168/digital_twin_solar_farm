@@ -69,16 +69,21 @@ export const STORIES = {
     finale: [['64%', 'power left in panel 14'], ['1', 'hotspot found by the drone'], ['28 h', 'from flag to technician on site']],
   },
   rain: {
-    id: 'rain', title: 'After the rain', where: 'INV-07 · 20–24 Nov', tag: 'Weather',
-    summary: 'A November case from the demo farm. Dust was holding back INV-07 when heavy rain arrived. Would the panels still need cleaning?',
+    id: 'rain', title: 'After the rain', where: 'INV-09 · PV07–PV12', tag: 'Weather',
+    pitch: 'Six strings are down 20%. A shower is coming. Should the farm send a drone, wait for the rain, or pay for cleaning?',
+    summary: 'A recorded 5 December investigation. Field Ops waits for a dry flight window and checks whether the rain cleared the deposits.',
     match: () => false, steps: [],
-    phases: [
-      {title: 'Dust builds up on INV-07', detail: 'The affected panels are producing less power as dust collects on the glass.'},
-      {title: 'Heavy rain crosses the farm', detail: 'The downpour washes away some of the dust. Whether it cleared enough will show in the power readings.', rain: true},
-      {title: 'Output only partly recovers', detail: 'After the shower, INV-07 still trails its neighbours. The rain helped, but some dust remains.'},
-      {title: 'The panels get a clean', detail: 'A follow-up cleaning clears the remaining dust after the rain. The November case closes.'},
+    pace: {say: 1350, quiet: 50, perSimMinute: 150, minGap: 800, maxGap: 2200},
+    chapters: [
+      {title: 'Six strings fall behind', lines: ['Six comparable readings at 80% of baseline', 'An inspection can distinguish dirt from shade'], who: 'pe', camera: 'issue', opens: isEvent('anomaly.detected')},
+      {title: 'Wait for a dry flight window', lines: ['The forecast puts the inspection at risk', 'Field Ops books the drone for 13:00'], who: 'ops', opens: e => e.seq === 168},
+      {title: 'The drone still finds dirt after the rain', lines: ['The drone reports deposits across 79% of the area', 'No cracks or hotspots reported'], who: 'ops', opens: isEvent('task.completed', d => d.type === 'drone_inspection')},
+      {title: 'Approve RM300 if the panels are dry', lines: ['Projected 30-day benefit is RM384', 'The cleaning targets only the six affected strings'], who: 'mgr', opens: isEvent('approval.decided')},
+      {title: 'Cleaning finishes. Did output recover?', lines: ['All six strings were cleaned', 'The engineer waits for comparable power readings'], who: 'ops', opens: isEvent('task.completed', d => d.type === 'robot_cleaning')},
+      {title: 'Six strings recover after cleaning', lines: ['Independent readings confirm recovery at 13:50'], who: 'pe', camera: 'home', opens: isEvent('incident.updated', d => d.status === 'resolved')},
     ],
-    ending: 'INV-07 still needed cleaning after the rain',
+    ending: 'Rain alone was not enough. Cleaning restored output.',
+    finale: [['79%', 'deposit coverage reported'], ['RM300', 'cleaning approved'], ['6 of 6', 'strings recovered']],
   },
 };
 export const STORY_ORDER = ['dust', 'crack', 'rain'];
@@ -177,4 +182,24 @@ export function replayState(events) {
     }
   }
   return {incident, feed};
+}
+
+// Public work observed so far in a replay. Each agent owns a row and a list of recorded actions.
+export function replayActivity(events) {
+  const agents = new Map();
+  for (const event of events) {
+    const d = event.data || {}, who = d.agent || d.from || d.decision?.by;
+    if (!['pe', 'ops', 'mgr'].includes(who)) continue;
+    const row = agents.get(who) || {who, working: false, steps: []};
+    if (event.type === 'agent.status') {
+      row.working = ['thinking', 'working', 'busy', 'walking', 'talking'].includes(d.status);
+    } else {
+      let label = d.plain?.title;
+      if (!label && event.type === 'incident.step' && isLookupStep(event)) label = d.text;
+      if (!label) continue;
+      row.steps.push({time: event.time, label});
+    }
+    agents.set(who, row);
+  }
+  return [...agents.values()];
 }

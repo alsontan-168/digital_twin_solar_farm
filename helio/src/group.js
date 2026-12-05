@@ -35,9 +35,9 @@ export function timeline(turns, feed) {
         brief: c.task?.brief || '', answer: c.assignee_account || null, state: c.task?.state, detail: c.task?.detail});
     }
     const by = KEY[t.reply?.actor_id] || KEY[t.accepted?.recipient_id] || ((r.mentions || []).length === 1 ? KEY[r.mentions[0]] : 'mgr');
-    if (t.reply) push(t.reply.farm_time, {who: by, kind: 'reply', text: t.reply.text});
+    if (t.reply) push(t.reply.farm_time, {who: by, kind: 'reply', text: t.reply.text, turn: t});
     else if (['blocked', 'cancelled'].includes(t.task?.state)) push(sentAt, {who: by, kind: 'stop', text: t.task.detail || `The reply was ${t.task.state}.`});
-    else push(null, {who: by, kind: 'wait', coordinating: (r.mentions || []).length > 1});
+    else push(null, {who: by, kind: 'wait', turn: t, coordinating: (r.mentions || []).length > 1});
   }
   for (const i of [...(feed || [])].reverse()) {
     push(i.time, {who: i.agent, kind: i.kind, text: i.text, to: i.to, ref: i.ref, incident: i.incident_id}, true);

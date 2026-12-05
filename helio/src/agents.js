@@ -217,7 +217,7 @@ async function send(text) {
     ? mentions.map((role) => ({client_message_id: `everyone:${id}:${role}`, mentions: [role]}))
     : [{client_message_id: id, mentions}];
   const pending = deliveries.map((delivery) => ({
-    request: {...delivery, text, actor_id: 'alice'}, task: {state: 'ready'}, local: true,
+    request: {...delivery, text, actor_id: 'alice', wall_time: new Date().toISOString()}, task: {state: 'ready'}, local: true,
   }));
   d.turns = [...(d.turns || []), ...pending];
   renderChat(); $('agInput').value = '';
@@ -285,15 +285,40 @@ function renderList() {
       <span class="ag-meta"><time>${esc(time(last?.farm_time))}</time>${flag}</span></button>`;
   }).join('');
 }
+function activityHTML(t, who) {
+  const received = Date.parse(t.request?.wall_time);
+  const end = t.reply ? Date.parse(t.reply.wall_time) : Date.now();
+  const seconds = Math.max(0, Math.floor((end - received) / 1000));
+  const elapsed = Number.isFinite(seconds) ? ` ${seconds}s` : '';
+  const steps = ['Message received'];
+  for (const tool of t.runtime_observed?.tools || []) {
+    steps.push(`${tool.operation.replace(/_/g, ' ')} · ${tool.status}`);
+  }
+  for (const peer of t.consultations || []) {
+    if (peer.task) steps.push(`Consulted ${nameOf(KEY[peer.task.recipient_id])} · ${peer.task.state}`);
+  }
+  if (t.reply) steps.push('Reply delivered');
+  else if (t.task?.state) steps.push(`Task · ${t.task.state}`);
+  const title = t.reply ? 'Replied' + (elapsed ? ' in' + elapsed : '') :
+    (t.task?.state === 'ready' ? 'Queued' : 'Working') + elapsed;
+  const id = t.request?.client_message_id || t.request?.id || t.task?.id || who;
+  return `<details class="ag-notes ag-activity" data-activity="${esc(id)}"><summary>${face(who,18)}<b>${esc(nameOf(who))}</b>
+    <span>${esc(title)}</span></summary><ul>${steps.map(step => `<li>${esc(step)}</li>`).join('')}</ul></details>`;
+}
+function replaceLog(log, html) {
+  const expanded = new Set([...log.querySelectorAll('[data-activity][open]')].map(d => d.dataset.activity));
+  log.innerHTML = html;
+  for (const row of log.querySelectorAll('[data-activity]')) row.open = expanded.has(row.dataset.activity);
+}
 function turnHTML(t, a) {
   let out = '';
   if (t.request) out += `<div class="ag-you"><p>${esc(t.request.text)}</p></div>`;
   if (t.reply) {
-    out += `<article class="ag-card" style="--ac:${a.color}">${rich(t.reply.text)}<footer>${esc(time(t.reply.farm_time))} · ${a.name}</footer></article>`;
+    out += activityHTML(t, a.key) + `<article class="ag-card" style="--ac:${a.color}">${rich(t.reply.text)}<footer>${esc(time(t.reply.farm_time))} · ${a.name}</footer></article>`;
   } else if (['blocked', 'cancelled'].includes(t.task?.state)) {
     out += `<article class="ag-card ag-stop">${esc(t.task.detail || `The reply was ${t.task.state}.`)}</article>`;
   } else if (t.request) {
-    out += `<article class="ag-card ag-wait" style="--ac:${a.color}"><span class="ag-dots"><i></i><i></i><i></i></span> ${a.name} is checking the farm…</article>`;
+    out += activityHTML(t, a.key);
   }
   return out;
 }
@@ -305,7 +330,7 @@ function postHTML(e) {
     const to = e.mentions.length === 3 ? '<span class="ag-at">@everyone</span> ' : e.mentions.map((m) => `<span class="ag-at">@${esc(nameOf(KEY[m]))}</span> `).join('');
     return `<div class="ag-you" ${attrs}><p>${to}${esc(e.text)}</p></div>`;
   }
-  if (e.kind === 'wait') return `<article class="ag-post ag-wait" data-kind="wait" style="--ac:${color}"><span class="ag-dots"><i></i><i></i><i></i></span> ${esc(nameOf(by))} ${e.coordinating ? 'is asking the team…' : 'is checking the farm…'}</article>`;
+  if (e.kind === 'wait') return activityHTML(e.turn, by);
   if (e.kind === 'stop') return `<article class="ag-post ag-stop" ${attrs}>${head('')}<div class="ag-body"><p>${esc(e.text)}</p></div></article>`;
   if (e.kind === 'note') {
     const lines = e.lines.map((l) => `<li><time>${esc(time(l.at))}</time>${rich(l.text)}</li>`).join('');
@@ -316,7 +341,7 @@ function postHTML(e) {
       : e.state === 'running' ? '<p class="ag-muted">Working on it…</p>' : `<p class="ag-muted">${esc(e.detail || 'No answer.')}</p>`;
     return `<article class="ag-post" ${attrs}>${head(`answered ${esc(nameOf(e.from))}`)}<div class="ag-body"><p class="ag-q">${esc(nameOf(e.from))} asked: “${esc(e.brief)}”</p>${ans}</div></article>`;
   }
-  if (e.kind === 'reply') return `<article class="ag-post" ${attrs}>${head('replied')}<div class="ag-body">${rich(e.text)}</div></article>`;
+  if (e.kind === 'reply') return activityHTML(e.turn, by) + `<article class="ag-post" ${attrs}>${head('replied')}<div class="ag-body">${rich(e.text)}</div></article>`;
   const kind = FEED_KINDS[e.kind] || e.kind;
   const tag = e.kind === 'handoff' ? `→ ${esc(nameOf(e.to))} · ${esc(String(e.ref || 'handoff').replace(/_/g, ' '))}`
     : e.kind === 'approval_requested' ? `asks ${esc(nameOf(e.to))} · ${esc(e.ref || '')}`
@@ -330,7 +355,7 @@ function renderGroup() {
   const notes = [d.chatError ? `<p class="ag-err">Could not load the group chat: ${esc(d.chatError)}</p>` : '',
     d.feedError ? `<p class="ag-note">${esc(d.feedError)}</p>` : '', d.sendError ? `<p class="ag-err">${esc(d.sendError)}</p>` : ''].join('');
   const log = $('agLog'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-  log.innerHTML = intro + notes + timeline(d.turns, d.feed).map(postHTML).join('');
+  replaceLog(log, intro + notes + timeline(d.turns, d.feed).map(postHTML).join(''));
   if (atEnd || S.sending) log.scrollTop = log.scrollHeight;
   $('agAsks').innerHTML = GROUP.asks.map((q) => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join('');
   $('agInput').placeholder = 'Message the team…';
@@ -356,7 +381,7 @@ function renderChat() {
   const err = d.chatError ? `<p class="ag-err">Could not load the chat: ${esc(d.chatError)}</p>` : '';
   const sendErr = d.sendError ? `<p class="ag-err">Not sent: ${esc(d.sendError)}</p>` : '';
   const log = $('agLog'), atEnd = log.scrollHeight - log.scrollTop - log.clientHeight < 80;
-  log.innerHTML = intro + err + turns.map((t) => turnHTML(t, a)).join('') + sendErr;
+  replaceLog(log, intro + err + turns.map((t) => turnHTML(t, a)).join('') + sendErr);
   if (atEnd || S.sending) log.scrollTop = log.scrollHeight;
   $('agAsks').innerHTML = a.asks.map((q) => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`).join('');
   $('agInput').placeholder = `Message ${a.name}…`;

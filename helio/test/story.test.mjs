@@ -148,10 +148,10 @@ for (const [id, file] of [['dust', 'dust-2026-12-05.json'], ['crack', 'cracked-p
 }
 
 test('the whole demo, both recordings and the rain story, fits in three minutes', () => {
-  const total = ['dust-2026-12-05.json', 'cracked-panel-2026-12-05.json']
-    .map((f) => replayPlan(JSON.parse(fs.readFileSync(new URL(`../src/replays/${f}`, import.meta.url))).events).at(-1).at)
-    .reduce((a, b) => a + b, 0) + STORIES.rain.phases.length * 6000;
-  assert.ok(total / 1000 <= 160, `${total / 1000} s before the pauses between stories`);
+  const total = ['dust-2026-12-05.json', 'cracked-panel-2026-12-05.json','rain-2026-12-05.json']
+    .map((f) => replayPlan(JSON.parse(fs.readFileSync(new URL(`../src/replays/${f}`, import.meta.url))).events, f.startsWith('rain') ? STORIES.rain.pace : undefined).at(-1).at)
+    .reduce((a, b) => a + b, 0) + 2 * 3000;
+  assert.ok(total / 1000 <= 180, `${total / 1000} s including the pauses between stories`);
 });
 
 test("the technician's arrival is said in plain words too", () => {

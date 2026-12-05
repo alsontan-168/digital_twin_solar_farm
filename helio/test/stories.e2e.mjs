@@ -122,8 +122,8 @@ test('the agents talk in a group chat with their faces, in plain language, and s
   assert.equal(await first.locator('.st-av svg').count(), 1, 'each message has the agent\'s picture');
   assert.match(await first.locator('header').innerText(), /Platform Engineer/);
   assert.doesNotMatch(await first.locator('h3, ul').first().innerText(), /MPPT|INV-09\.PV07|W\/m²/, 'no equipment IDs in what the audience reads');
-  await page.locator('#stTyping').getByText(/is working/).waitFor({timeout: 15000});
-  assert.equal(await page.locator('#stTyping .st-av svg').count(), 1);
+  await page.locator('.st-work summary').first().waitFor({timeout: 15000});
+  assert.ok(await page.locator('.st-work summary .st-av svg').count() >= 1);
   await page.close();
 });
 
@@ -257,27 +257,30 @@ test('Play all stories plays the two recordings and the rain story back to back,
   const seen = (region, text) => page.waitForFunction(([r, t]) => (document.getElementById(r)?.innerText || '').toLowerCase().includes(t),
     [region, text.toLowerCase()], {polling: 'raf', timeout: 20000});
   await seen('st-r-end', 'Next: Cracked panel');
-  await seen('st-r-caption', 'The panels get a clean');
+  await seen('st-r-caption', 'The drone still finds dirt after the rain');
   await page.getByRole('button', {name: 'Replay again'}).waitFor();
   const events = (await farmGot(page)).filter((m) => m.action === 'event').map((m) => m.ev);
   assert.equal(events[0].incident_id, 'INC-0002');
   assert.ok(events.some((e) => e.type === 'incident.updated' && e.data.status === 'resolved'));
-  assert.equal(events.at(-1).type, 'vendor_ticket.visit');
+  assert.equal(events.at(-1).time.slice(11,16), '13:50');
   assert.deepEqual(clockCalls, []);
   assert.deepEqual(rewinds, []);
   assert.deepEqual(page.errors, []);
   await page.close();
 });
 
-test('the rain story shows the shower, partial recovery and follow-up cleaning', async () => {
+test('rain shows the weather, all three agents and the measured outcome', async () => {
   reset();
   const page = await openStory('rain', {replaySpeed: 6});
-  await page.locator('#stIntro').getByText(/November case/).waitFor();
-  await page.getByRole('button', {name: /Play the story/}).click();
+  await play(page).click();
+  const chat = page.getByRole('region', {name: 'Solar Operations group chat'});
   await page.locator('#story.st-raining').waitFor();
-  await page.getByText('Output only partly recovers', {exact: true}).waitFor();
+  await page.locator('#stEnd').waitFor({timeout: 20000});
   assert.equal(await page.locator('#story.st-raining').count(), 0);
-  await page.getByText('INV-07 still needed cleaning after the rain', {exact: true}).waitFor();
+  for (const agent of ['pe', 'ops', 'mgr']) assert.ok(await chat.locator('.st-msg[data-agent=' + agent + ']').count());
+  await chat.locator('[data-worker="ops"] summary').click();
+  assert.match(await chat.locator('[data-worker="ops"] ul').innerText(), /drone|cleaning/i);
+  assert.match(await chat.locator('figure').allTextContents().then(rows => rows.join(' ')), /620.1 kW/);
   assert.deepEqual(clockCalls, []);
   assert.deepEqual(rewinds, []);
   await page.close();

@@ -108,7 +108,25 @@
       "Six panel strings ran 20% below expected output, 10:00–10:25 MYT.",
       "Estimated loss: 3.3 kWh, worth RM 1.00.",
       "Dirt leads; field checks must distinguish it from shade or electrical faults."
-     ]
+     ],
+     "chart": {
+      "title": "Six strings · power vs baseline",
+      "scale": 100,
+      "unit": "%",
+      "rows": [
+       {
+        "label": "Expected output",
+        "value": 100,
+        "muted": true
+       },
+       {
+        "label": "10:00–10:25",
+        "value": 80,
+        "approx": true
+       }
+      ],
+      "note": "Six comparable readings triggered an inspection. The estimated energy loss was 3.3 kWh."
+     }
     }
    }
   },
@@ -368,7 +386,19 @@
       "At 10:31:06 MYT, the drone reported 79% coverage across six panel strings.",
       "No cracks or hot spots reported; electrical issues remain possible.",
       "No images, capture details, or comparison; coverage doesn't measure power loss."
-     ]
+     ],
+     "chart": {
+      "title": "Drone inspection · reported surface coverage",
+      "scale": 100,
+      "unit": "%",
+      "rows": [
+       {
+        "label": "Deposits",
+        "value": 79
+       }
+      ],
+      "note": "The drone reported deposits. No inspection images or comparison panels were returned."
+     }
     }
    }
   },
@@ -506,7 +536,24 @@
       "Cleaning six dirty panel strings costs RM 300, within the manager’s authority.",
       "Projected benefit: RM 384 over 30 days; payback in 23.4 days.",
       "Assumes past sunlight levels, full recovery of recoverable losses, and unchanged rates."
-     ]
+     ],
+     "chart": {
+      "title": "Cleaning decision · 30-day estimate",
+      "scale": 384,
+      "unit": " MYR",
+      "rows": [
+       {
+        "label": "Cleaning cost",
+        "value": 300,
+        "muted": true
+       },
+       {
+        "label": "Projected benefit",
+        "value": 384
+       }
+      ],
+      "note": "Projected payback is 23.4 days if output recovers and the tariff holds."
+     }
     }
    }
   },
@@ -726,7 +773,25 @@
       "Six panel strings produced around 80% of normal from 10:00–10:35 MYT.",
       "Deposits were reported without photos or comparison; the issue remains open.",
       "Six comparable post-cleaning readings must confirm recovery or guide further checks."
-     ]
+     ],
+     "chart": {
+      "title": "Six strings · power vs baseline",
+      "scale": 100,
+      "unit": "%",
+      "rows": [
+       {
+        "label": "Expected output",
+        "value": 100,
+        "muted": true
+       },
+       {
+        "label": "10:00–10:35",
+        "value": 80,
+        "approx": true
+       }
+      ],
+      "note": "Eight comparable readings. The inspection found deposits, but their effect still needs a post-cleaning check."
+     }
     }
    }
   },
@@ -832,7 +897,29 @@
       "The cleaning robot finished cleaning six panel strings at 10:44:07 MYT.",
       "Cleaning was confirmed, but power production recovery was not.",
       "The incident remains open pending independent verification."
-     ]
+     ],
+     "chart": {
+      "title": "Six strings · power vs baseline",
+      "scale": 100,
+      "unit": "%",
+      "rows": [
+       {
+        "label": "Expected output",
+        "value": 100,
+        "muted": true
+       },
+       {
+        "label": "10:00–10:35",
+        "value": 80,
+        "approx": true
+       },
+       {
+        "label": "After cleaning",
+        "value": null
+       }
+      ],
+      "note": "The robot finished at 10:44. The latest reported readings predate cleaning."
+     }
     }
    }
   },
@@ -950,7 +1037,33 @@
       "All six panel strings cleaned at 10:44:07 MYT; no readings since.",
       "All at 80% of baseline through 10:40 MYT; anomaly still open.",
       "11:15 MYT: check anomaly and six consecutive comparable five-minute intervals, all ≥90%."
-     ]
+     ],
+     "chart": {
+      "title": "Six strings · power vs baseline",
+      "scale": 100,
+      "unit": "%",
+      "rows": [
+       {
+        "label": "Expected output",
+        "value": 100,
+        "muted": true
+       },
+       {
+        "label": "10:00–10:40",
+        "value": 80,
+        "approx": true
+       },
+       {
+        "label": "After cleaning",
+        "value": null
+       }
+      ],
+      "note": "Each string must reach at least 90% of baseline for six comparable five-minute readings.",
+      "check": {
+       "done": 0,
+       "total": 6
+      }
+     }
     }
    }
   },
@@ -1001,7 +1114,28 @@
       "Six panel strings returned to normal output from 10:50 to 11:00.",
       "The rebound points to dirt buildup; the issue stays open pending six readings.",
       "At 11:00, the plant produced 99.1% of expected power."
-     ]
+     ],
+     "chart": {
+      "title": "Plant AC power · 11:00 MYT",
+      "scale": 1434,
+      "unit": " kW",
+      "rows": [
+       {
+        "label": "Expected",
+        "value": 1434,
+        "muted": true
+       },
+       {
+        "label": "Measured",
+        "value": 1420.7
+       }
+      ],
+      "note": "Farm output reached 99.1% of expected. All six cleaned strings reached baseline for three readings.",
+      "check": {
+       "done": 3,
+       "total": 6
+      }
+     }
     }
    }
   },
@@ -1125,7 +1259,33 @@
       "By 11:15 MYT, all six reached 100% of baseline; case closed.",
       "Reported dirt and recovery only on cleaned strings pointed to soiling.",
       "If it recurs, photograph affected and unaffected panels simultaneously for shade."
-     ]
+     ],
+     "chart": {
+      "title": "Six strings · power vs baseline",
+      "scale": 100,
+      "unit": "%",
+      "rows": [
+       {
+        "label": "Expected output",
+        "value": 100,
+        "muted": true
+       },
+       {
+        "label": "10:00–10:40",
+        "value": 80,
+        "approx": true
+       },
+       {
+        "label": "10:50–11:15",
+        "value": 100
+       }
+      ],
+      "note": "Six consecutive readings confirmed recovery. The two untreated reference strings also held at baseline.",
+      "check": {
+       "done": 6,
+       "total": 6
+      }
+     }
     }
    }
   },

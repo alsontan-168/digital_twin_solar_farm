@@ -157,6 +157,8 @@ test('a message goes to the agent and its reply shows with record IDs marked', a
   await page.fill('#agInput', 'Anything abnormal right now?');
   await page.press('#agInput', 'Enter');
   await page.locator('#agLog').getByText('Recheck at 15:06').waitFor({timeout: 10000});
+  await page.locator('#agLog .ag-activity summary').last().click();
+  await page.locator('#agLog .ag-activity[open]').getByText('Reply delivered').waitFor();
   assert.equal(posted.role, 'pe');
   assert.equal(posted.text, 'Anything abnormal right now?');
   assert.equal(posted.context_epoch, 3);
