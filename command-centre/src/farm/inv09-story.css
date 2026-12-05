@@ -1,0 +1,24 @@
+body.inv09-mode :is(#brand,#hint,#offline,#opPanel,#opToggle,#ctrl,#dashCard,#toasts,#overlay,#tip,#hud,#legend,#card){display:none!important}
+#inv09-story,.story-marker,.inv09-launch{font-family:Inter,"Microsoft YaHei",system-ui,sans-serif}
+#inv09-story{position:fixed;z-index:32;left:18px;bottom:18px;width:min(436px,calc(100% - 36px));color:#f2f4f0;background:rgba(15,24,25,.95);border:1px solid #61706b;border-radius:16px;box-shadow:0 12px 40px #10181344;padding:16px;box-sizing:border-box;font-size:13px;line-height:1.4}
+#inv09-story *{box-sizing:border-box}
+#inv09-story header,.story-label,.story-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#inv09-story small,.story-label{color:#bed0c7;font-size:11px}
+#inv09-story h1{font-size:23px;letter-spacing:-.03em;margin:2px 0;font-weight:700;color:white}
+#inv09-story h1 span{font-weight:500;font-size:18px}
+#inv09-story time{color:#ffd28a;font:600 15px ui-monospace,monospace;white-space:nowrap}
+#inv09-story button,#inv09-story select,.inv09-launch{cursor:pointer;color:#eaf1ea;border:1px solid #50645b;border-radius:7px;background:#26342f;padding:5px 8px;font:inherit}
+#inv09-story :focus-visible,.inv09-launch:focus-visible{outline:3px solid #ffd38c;outline-offset:2px}
+#inv09-story nav{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:10px 0 14px}
+#inv09-story nav button[aria-current=step]{background:#f8ca79;color:#263023;border-color:#f8ca79}
+.story-note{color:#dce5df;margin:5px 0;min-height:20px}
+.story-strings{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:5px 0 7px}
+#inv09-story .story-strings button{padding:4px 0;min-width:0;font-size:11px;font-variant-numeric:tabular-nums}
+.story-strings button>*{display:block}.story-strings strong{font-size:12px;margin:2px 0}
+#inv09-story .story-strings button[aria-pressed=true]{border-color:#f8ca79;background:#403c2e}
+.story-read{color:#e6efdc;font-size:12px;margin:6px 0 12px}
+.story-actions input{accent-color:#efbd6b;min-width:30px;flex:1}
+#inv09-story .story-actions button[data-play]{background:#f0f3e9;color:#223127;min-width:49px}
+.story-marker{position:fixed;z-index:8;transform:translate(-50%,-100%);background:#17231fdd;color:#fff0bd;padding:4px 8px;border-radius:5px;font-size:12px;pointer-events:none;white-space:nowrap}
+.inv09-launch{position:fixed;z-index:21;right:14px;bottom:14px;text-decoration:none;background:#14201de6;font-size:13px;line-height:1.5}
+@media(max-width:600px){#inv09-story{bottom:6px;left:6px;width:calc(100% - 12px);padding:10px}#inv09-story nav{margin:6px 0}.story-read{margin:4px 0}.story-note{font-size:12px}}

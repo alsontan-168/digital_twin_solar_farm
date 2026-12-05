@@ -1,0 +1,19 @@
+.DS_Store
+.scratch/
+.env
+/root.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+*.py[cod]
+node_modules/
+dist/
+/data/
+.connector-secrets/
+/test-results/
+/playwright-report/
+/.vendor/
+
+# Command Centre serves its built dist/ from disk, so it is tracked
+!/command-centre/dist/

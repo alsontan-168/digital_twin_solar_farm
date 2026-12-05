@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Helio · Command Centre</title>
+<!-- Option D "live map" layout. Every figure comes from the platform REST API and SSE (or, offline, from recorded backend data). -->
+<style>
+:root{color-scheme:dark;--bg:#0b120e;--ink:#eaf1ec;--mut:#9aaba1;--dim:#6d7d74;--ok:#3ccf6e;--warn:#f4b223;--bad:#ff6b5e;--info:#7cc4ff;--lime:#c6ef7a;
+  --g1:rgba(22,25,26,.86);--g2:#202425;--g3:#2b3132;--line:rgba(255,255,255,.08);--r:16px;
+  --sans:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif;--mono:Inter,"Segoe UI",system-ui,-apple-system,Roboto,sans-serif}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:14px/1.4 var(--sans);overflow:hidden;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.mut{color:var(--mut)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+/* ---------- top bar ---------- */
+header{position:fixed;inset:0 0 auto 0;height:60px;display:flex;align-items:center;gap:14px;padding:0 20px;z-index:20;
+  background:linear-gradient(#0b120e,rgba(11,18,14,.85));border-bottom:1px solid var(--line)}
+.logo{width:30px;height:30px;border-radius:9px;background:radial-gradient(circle at 35% 35%,#e9ffb0,#7fcf3a 55%,#2f6d1c);box-shadow:0 0 18px rgba(198,239,122,.35)}
+.brand{font-weight:700;font-size:17px;letter-spacing:.2px}.brand span{color:var(--mut);font-weight:500}
+body.inframe header{padding-left:76px!important}
+.back{margin-left:6px;background:var(--g2);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;color:var(--mut)}
+.back:hover{color:var(--ink)}
+.sp{flex:1}
+.chip{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 13px;border-radius:999px;background:var(--g2);border:1px solid var(--line);font-size:13px;white-space:nowrap}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--dim);flex:none}
+.chip b{font-weight:600}
+.chip.live i{background:var(--ok);box-shadow:0 0 0 4px rgba(60,207,110,.18)}
+.chip.replay i{background:var(--info)}
+.chip.warn{border-color:rgba(244,178,35,.45)}.chip.warn i{background:var(--warn)}
+.chip.ok i{background:var(--ok)}
+.chip .k{color:var(--mut)}
+.run{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);animation:pulse 1.4s infinite}
+.run.paused{background:var(--warn);animation:none}
+@keyframes pulse{50%{opacity:.35}}
+/* ---------- layout ---------- */
+main{position:fixed;inset:60px 0 0 0}
+#map{position:absolute;inset:0 0 0 452px;overflow:hidden;background:radial-gradient(ellipse at 60% 40%,#2a3b2b,#0b120e 70%)}
+.left{position:absolute;inset:0 auto 0 0;width:452px;padding:10px 12px 10px 16px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin}
+.card{background:var(--g1);border:1px solid var(--line);border-radius:var(--r);padding:12px 15px;backdrop-filter:blur(14px)}
+.card h3{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mut);letter-spacing:.2px;display:flex;align-items:center;gap:8px}
+.card h3 .r{margin-left:auto;font-weight:500}
+/* count tiles */
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{background:var(--g1);border:1px solid var(--line);border-radius:14px;padding:9px 11px;display:flex;align-items:baseline;gap:6px;white-space:nowrap}
+.tile b{font:600 18px var(--mono)}.tile span{font-size:12.5px;color:var(--mut)}
+.split{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{display:flex;align-items:center;gap:10px;background:var(--g1);border:1px solid var(--line);border-radius:14px;padding:7px 14px}
+.stat b{font:600 20px var(--mono)}.stat>span:last-child{font-size:13px;color:var(--mut)}
+.ico{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:700;flex:none}
+.ico.ok{background:rgba(60,207,110,.16);color:var(--ok)}.ico.warn{background:rgba(244,178,35,.16);color:var(--warn)}
+/* ratio chart */
+.ch{position:relative;height:104px;margin-top:4px}
+.ch svg{width:100%;height:100%;display:block;overflow:visible}
+.big{display:flex;align-items:baseline;gap:8px;margin:-2px 0 2px}
+.big b{font:600 22px var(--mono)}.big span{font-size:13px;color:var(--mut)}
+.legend{display:flex;gap:12px;font-size:12px;white-space:nowrap;color:var(--mut);margin-left:auto}.legend i{display:inline-block;width:14px;border-top:2px dashed;vertical-align:middle;margin-right:5px}
+.verify{display:flex;align-items:center;gap:10px;margin-top:6px;font-size:13px;white-space:nowrap}
+.dots{display:flex;gap:4px}.dots i{width:16px;height:8px;border-radius:3px;background:var(--g3)}.dots i.on{background:var(--ok)}
+/* small cards */
+.kv{display:flex;align-items:baseline;gap:6px}.kv b{font:600 22px var(--mono)}.kv span{color:var(--mut);font-size:13px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;padding:2px 9px;border-radius:999px;background:var(--g3)}
+.pill.warn{color:var(--warn);background:rgba(244,178,35,.12)}.pill.ok{color:var(--ok);background:rgba(60,207,110,.12)}.pill.info{color:var(--info);background:rgba(124,196,255,.12)}
+.sub{font-size:13px;color:var(--mut);margin-top:4px}
+/* case card */
+.steps{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin:8px 0 2px}
+.steps div{font-size:12px;color:var(--dim);text-align:center}
+.steps div::before{content:"";display:block;height:6px;border-radius:3px;background:var(--g3);margin-bottom:6px}
+.steps .done{color:var(--mut)}.steps .done::before{background:var(--ok)}
+.steps .now{color:var(--ink);font-weight:600}.steps .now::before{background:var(--lime);box-shadow:0 0 10px rgba(198,239,122,.5)}
+.money{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.money div{font-size:12.5px;color:var(--mut)}.money b{display:block;font:600 16px var(--mono);color:var(--ink)}
+.money .good b{color:var(--ok)}
+.note{font-size:13px;color:var(--mut);margin-top:6px}
+/* power meter */
+.meter{display:flex;gap:3px;height:20px;margin:8px 0 8px}
+.meter i{flex:1;border-radius:2px;background:var(--g3)}
+.pw{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:2px}
+.pw div{font-size:12.5px;color:var(--mut)}.pw b{display:block;font:600 15px var(--mono);color:var(--ink)}
+/* map overlays */
+.mtitle{position:absolute;left:22px;top:16px;z-index:4;pointer-events:none}
+.mtitle b{display:block;font-size:20px;font-weight:700}.mtitle span{font-size:13px;color:var(--mut)}
+.zoom{position:absolute;left:22px;top:78px;z-index:4;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:36px;height:36px;border-radius:11px;background:var(--g1);border:1px solid var(--line);font-size:16px;backdrop-filter:blur(10px)}
+.zoom button:hover{border-color:rgba(255,255,255,.25)}
+.lbls{position:absolute;inset:0;pointer-events:none;z-index:2}
+.lb{position:absolute;left:0;top:0;padding:4px 10px;border-radius:999px;background:rgba(14,18,16,.72);backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.16);font:600 12px var(--sans);color:var(--ink);white-space:nowrap}
+.lb.warn{border-color:var(--warn);color:#ffd27a}
+.lb.grid{border-color:#5d8fe0;color:#cfe0ff}.lb.ess{border-color:#2fb36b;color:#bff0d2}.lb.dr{border-color:var(--info);color:#cfe8ff}.lb.emi{border-color:#e7b75a;color:#ffe2b0}
+.mtip{position:absolute;z-index:6;pointer-events:none;padding:8px 11px;border-radius:10px;background:rgba(10,14,12,.94);border:1px solid var(--line);font-size:13px;white-space:nowrap;transform:translate(-50%,-120%);opacity:0;transition:opacity .12s}
+/* drone floating card */
+.drone{position:absolute;right:18px;bottom:16px;max-height:calc(100% - 32px);overflow-y:auto;width:340px;z-index:5;display:none}
+.drone.on{display:block}
+.drone .rows{display:grid;gap:5px;margin:10px 0}
+.drone .row{display:flex;align-items:center;gap:8px;font-size:13px}
+.drone .row b{font-family:var(--mono);font-weight:500;width:96px}
+.drone .row i{flex:1;height:8px;border-radius:4px;background:var(--g3);overflow:hidden;position:relative}
+.drone .row i em{position:absolute;inset:0 auto 0 0;background:var(--info);border-radius:4px}
+.drone .row span{width:70px;text-align:right;color:var(--mut);font-size:12.5px}
+.bar{height:6px;border-radius:3px;background:var(--g3);overflow:hidden}.bar i{display:block;height:100%;background:var(--info)}
+.res{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.res div{font-size:12.5px;color:var(--mut)}.res b{display:block;font:600 16px var(--mono);color:var(--ink)}
+/* bottom-right: agents + battery */
+.br{position:absolute;right:18px;bottom:16px;z-index:5;display:flex;gap:10px;align-items:flex-end}
+.agents{flex:none}
+.left .agents.open{position:fixed;left:468px;bottom:16px;width:420px;z-index:30;box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.who{display:flex;align-items:center;gap:10px}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#0b120e;flex:none}
+.who b{font-size:14px}.who div span{font-size:12.5px;color:var(--mut);display:block}
+.msg{margin:8px 0 4px;font-size:14px;line-height:1.4}
+.ref{font:500 12px var(--mono);color:var(--mut)}
+.ask{display:flex;gap:8px;margin-top:8px}
+.ask input{flex:1;height:36px;border-radius:999px;border:1px solid var(--line);background:var(--g2);color:var(--ink);padding:0 14px;font:inherit;font-size:13.5px}
+.ask button{height:36px;padding:0 14px;border-radius:999px;border:0;background:var(--lime);color:#0b120e;font-weight:600}
+.exp{margin-left:6px;background:none;border:1px solid var(--line);border-radius:8px;width:28px;height:28px;color:var(--mut)}
+.hist{display:none;max-height:260px;overflow-y:auto;margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.agents.open .hist{display:block}
+.hist div{display:grid;grid-template-columns:44px 1fr;gap:8px;font-size:13px;padding:5px 0}
+.hist time{font-family:var(--mono);color:var(--dim)}.hist em{font-style:normal;font-weight:600}
+.reply{font-size:13px;color:var(--warn);margin-top:6px;display:none}
+.ess{width:230px}
+.soc{display:flex;gap:3px;height:22px;margin:8px 0}.soc i{flex:1;border-radius:2px;background:var(--g3)}.soc i.on{background:var(--ok)}
+.empty{color:var(--mut);font-size:13px}
+@media (max-width:1100px){#map{inset:0}.left{position:relative;width:100%;height:auto}.br,.drone{position:static;margin:10px}main{overflow:auto}}
+
+/* ---------- clean left column ---------- */
+.lime{color:var(--lime)!important;font-weight:600}
+.plant h3{margin-bottom:4px}.plant h3 .r{font-weight:500;font-size:12.5px}
+.health{display:flex;gap:22px;font-size:14px}.health b{font-weight:700}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}.dot.ok{background:var(--ok)}.dot.warn{background:var(--warn)}
+.ctitle{font-size:19px;font-weight:700;margin-top:2px}.csub{font-size:13.5px;color:var(--mut);margin-top:2px}
+.steps small{display:block;font-size:11.5px;color:var(--dim);font-weight:400;min-height:14px}
+.sect{display:flex;align-items:baseline;margin-top:12px;font-size:14px}.sect .r{margin-left:auto;font-size:12.5px}
+.facts{display:grid;grid-template-columns:repeat(3,1fr);gap:10px 8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.facts div{font-size:12.5px;color:var(--mut)}.facts b{display:block;font-size:16px;font-weight:700;color:var(--ink);margin-top:2px}.facts b.good{color:var(--ok)}
+.facts.off b{color:var(--dim);font-weight:500}
+.replayBtn{margin-top:10px;width:100%;height:36px;border-radius:12px;border:1px solid rgba(124,196,255,.35);background:rgba(124,196,255,.1);color:var(--info);font-weight:600}
+.replayBtn:hover{background:rgba(124,196,255,.18)}
+.pwbig{font-size:14px;color:var(--mut)}.pwbig b{font-size:24px;font-weight:700;color:var(--ink)}
+/* ---------- drone card (live / replay) ---------- */
+.drone{width:360px!important}#dRows{display:none}
+.dh{display:flex;align-items:center;gap:8px}.eyebrow{font-size:12px;font-weight:700;letter-spacing:.6px;color:var(--lime)}
+.dh .pill{margin-left:auto}.x{background:none;border:0;color:var(--mut);font-size:20px;line-height:1;padding:0 2px}
+.dt{font-size:19px;font-weight:700;margin-top:6px}
+.dctl{display:flex;align-items:center;justify-content:space-between;margin:10px 0 8px;font-size:12px}
+.seg{display:flex;gap:4px}.seg button{border:0;border-radius:999px;height:28px;padding:0 14px;background:var(--g2);color:var(--mut);font-size:13px}
+.seg button[aria-pressed="true"]{background:var(--lime);color:#0b120e;font-weight:700}
+#dCan{width:100%;aspect-ratio:640/330;border-radius:10px;display:block;background:#0d1110}
+.tl{display:flex;align-items:center;gap:10px;margin-top:8px}
+.tl button{width:32px;height:32px;border-radius:50%;border:0;background:var(--lime);color:#0b120e;font-weight:700;flex:none}
+.tl input{flex:1;accent-color:var(--info)}.tl span{font-size:13px;color:var(--mut);width:42px;text-align:right}
+.drone.live .tl button,.drone.live .tl input{opacity:.35;pointer-events:none}
+.dres{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.dres div{font-size:12px;color:var(--mut)}.dres b{display:block;font-size:15px;color:var(--ink)}
+
+.noterow{display:flex;align-items:center;gap:10px;margin-top:6px}.noterow .note{margin:0;flex:1}
+.replayBtn{margin:0!important;width:auto!important;height:32px!important;padding:0 12px;flex:none;white-space:nowrap}
+.pwrow{display:flex;align-items:baseline;gap:6px}.pwrow .lbl{font-size:13px;color:var(--mut);font-weight:600;margin-right:6px}
+.pwrow b{font-size:22px;font-weight:700}.pwrow .u{color:var(--mut);font-size:13px}.pwrow .r{margin-left:auto;font-size:13px;color:var(--mut)}
+.pwc .meter{height:12px;margin:8px 0}
+.pwline{font-size:12.5px;color:var(--mut);display:flex;gap:6px;flex-wrap:wrap}.pwline b{color:var(--ink);font-weight:600}
+
+.ctx{font-size:12.5px;color:var(--mut);margin-top:6px;display:flex;gap:4px 8px;flex-wrap:wrap}.ctx>span{white-space:nowrap}.ctx>span+span::before{content:"·";margin-right:8px;color:var(--dim)}.ctx b{color:var(--ink);font-weight:600}.ctx .w{color:var(--warn)}
+.needs{border-color:rgba(244,178,35,.55);background:rgba(40,32,12,.9)}
+.needs h3{color:var(--warn)}
+.needs .ap{padding:8px 0;border-top:1px solid var(--line)}.needs .ap:first-of-type{border-top:0;padding-top:0}
+.needs .ap p{margin:0 0 6px;font-size:13.5px}.needs .ap small{display:block;color:var(--mut);font-size:12.5px;margin-bottom:6px}
+.needs .btns{display:flex;gap:8px}.needs button{height:32px;padding:0 14px;border-radius:10px;border:0;font-weight:700}
+.needs .ok{background:var(--lime);color:#0b120e}.needs .no{background:var(--g3);color:var(--ink)}
+.needs button[disabled]{opacity:.45;cursor:not-allowed}
+.chips{display:flex;gap:4px;margin-left:8px}.chips button{border:1px solid var(--line);background:var(--g2);color:var(--mut);border-radius:999px;font-size:11.5px;height:22px;padding:0 8px}
+.chips button[aria-pressed="true"]{border-color:var(--lime);color:var(--ink)}.chips button i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:5px;vertical-align:1px}
+/* ---------- agents view (its own screen, like Helio's Agents tab) ---------- */
+.tabs{display:flex;gap:2px;background:var(--g2);border:1px solid var(--line);border-radius:999px;padding:3px;margin-left:6px}
+.tabs button{border:0;background:none;color:var(--mut);padding:5px 14px;border-radius:999px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px}
+.tabs button[aria-selected="true"]{background:var(--lime);color:#0b120e}
+.badge{min-width:18px;height:18px;border-radius:9px;background:var(--warn);color:#0b120e;font-size:11px;display:inline-grid;place-items:center;padding:0 5px}
+#agentsView{position:absolute;inset:0;display:grid;grid-template-columns:320px 1fr;gap:14px;padding:14px 18px;background:var(--bg)}
+.alist{display:flex;flex-direction:column;gap:8px;overflow-y:auto}
+.ah{margin:2px 4px 4px;font-size:13px;color:var(--mut);font-weight:600}
+.acard{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;background:var(--g1);border:1px solid var(--line);border-radius:14px;padding:11px 12px}
+.acard.on{border-color:rgba(198,239,122,.55);box-shadow:inset 0 0 0 1px rgba(198,239,122,.25)}
+.acard .t{flex:1;min-width:0}.acard b{font-size:14px;display:block}.acard small{color:var(--mut);font-size:12.5px;display:block}
+.acard p{margin:5px 0 0;font-size:12.5px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.anote{font-size:12.5px;color:var(--dim);margin:6px 4px}
+.aconv{display:flex;flex-direction:column;min-height:0;background:var(--g1);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.atop{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.atop b{font-size:15px;display:block}.atop span:not(.av):not(.pill){font-size:12.5px;color:var(--mut)}.atop .pill{margin-left:auto}
+.feed{flex:1;overflow-y:auto;padding:12px 2px;display:flex;flex-direction:column;gap:12px}
+.fm{display:flex;gap:10px;max-width:760px}.fm .av{width:30px;height:30px;font-size:12px}
+.fm .bd{background:var(--g2);border:1px solid var(--line);border-radius:4px 14px 14px 14px;padding:8px 12px}
+.fm .hd{font-size:12px;color:var(--mut);margin-bottom:2px}.fm .hd em{font-style:normal;font-weight:600}
+.fm .tx{font-size:14px;line-height:1.45}.fm .rf{font-size:12px;color:var(--dim);margin-top:3px}
+.fm.me{align-self:flex-end;flex-direction:row-reverse}.fm.me .bd{background:rgba(198,239,122,.12);border-color:rgba(198,239,122,.3);border-radius:14px 4px 14px 14px}
+.feed .empty{color:var(--dim);margin:auto}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo" aria-hidden="true"></div>
+  <div class="brand">Helio <span>· Command Centre</span></div>
+  <button class="back" id="closeDash" title="Back to the 3D farm (Esc)">← 3D farm</button>
+  <nav class="tabs" role="tablist" aria-label="View"><button role="tab" id="tFarm" aria-selected="true">Farm</button><button role="tab" id="tAgents" aria-selected="false">Agents<span class="badge" id="tBadge" hidden></span></button></nav>
+  <div class="sp"></div>
+  <span class="chip" id="hSrc" title="Where the numbers come from"><i></i><b>Connecting…</b></span>
+  <span class="chip" id="hTime"><span class="k">Sim time</span><span class="run paused" id="hRun"></span><b class="num" id="hClock">—</b><span class="k" id="hMode"></span></span>
+  <span class="chip" id="hCase"><i></i><b>No open case</b></span>
+</header>
+<main>
+  <section class="left" aria-label="Plant status">
+    <div class="card plant">
+      <h3>Plant<span class="r" id="plantLine">2.76 MWp · 12 inverters · 216 strings · 1 MWh ESS</span></h3>
+      <div class="health"><span><i class="dot ok"></i><b id="nOk">—</b> inverters normal</span><span><i class="dot warn"></i><b id="nLow">—</b> below baseline</span></div>
+      <div class="ctx" id="ctxLine"></div>
+    </div>
+
+    <div class="card needs" id="needs" hidden aria-live="polite"></div>
+
+    <div class="card case" id="caseCard">
+      <h3><span id="caseId">Case</span><span class="chips" id="caseChips"></span><span class="r lime" id="caseStep"></span></h3>
+      <div class="ctitle" id="caseTitle">No open case</div>
+      <div class="csub" id="caseSub">The agents are watching the plant.</div>
+      <div class="steps" id="steps"><div>Detected<small></small></div><div>Drone<small></small></div><div>Approved<small></small></div><div>Cleaning<small></small></div><div>Verify<small></small></div><div>Close<small></small></div></div>
+      <div class="sect"><b>Proof it worked</b><span class="r mut" id="chSub">lowest of the six strings</span></div>
+      <div class="ch" id="chart" role="img" aria-label="Baseline ratio of the case strings"></div>
+      <div class="verify"><span>Recovery check</span><span class="dots" id="vDots"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="mut" id="vNote"></span></div>
+      <div class="facts" id="facts">
+        <div>Drone finding<b id="fDrone">—</b></div><div>Hotspots / cracks<b id="fHot">—</b></div><div><span id="fInvL">Inverter now</span><b id="fInv">—</b></div>
+        <div>Cleaning cost<b id="fCost">—</b></div><div>Saves in 30 days<b id="fBen" class="good">—</b></div><div>Pays back in<b id="fPay">—</b></div>
+      </div>
+      <div class="noterow"><span class="note" id="caseNote"></span><button class="replayBtn" id="replayBtn" hidden>▶ Replay flight</button></div>
+    </div>
+
+    <div class="card pwc">
+      <div class="pwrow"><span class="lbl">Live power</span><b id="pwKw">—</b><span class="u">kW</span><span class="r" id="pwPct"></span></div>
+      <div class="meter" id="meter" aria-hidden="true"></div>
+      <div class="pwline">To grid <b id="pwGrid">—</b><span>·</span>Today <b id="pwE">—</b><span>·</span>Income <b id="pwRev">—</b></div>
+    </div>
+  </section>
+
+  <section id="agentsView" aria-label="Agents" hidden>
+    <aside class="alist">
+      <h3 class="ah">Agents</h3>
+      <div id="aList"></div>
+      <p class="anote">Ask an agent about the plant or a case. Replies come from the agents backend.</p>
+    </aside>
+    <div class="aconv">
+      <div class="atop"><span class="av" id="cAv"></span><div><b id="cName">Team feed</b><span id="cRole">Everything the agents said today</span></div><span class="pill" id="cSt" hidden></span></div>
+      <div class="feed" id="feed"></div>
+      <form class="ask" id="ask"><label class="sr" for="q">Ask</label><input id="q" placeholder="Ask the Farm Manager…" autocomplete="off"><button>Ask</button></form>
+      <div class="reply" id="reply"></div>
+    </div>
+  </section>
+
+  <section id="map" aria-label="3D plant map">
+    <div class="mtitle"><b>Virtual Solar Farm</b><span id="mSub">12 inverters · 216 strings · drag to turn</span></div>
+    <div class="zoom"><button id="zIn" title="Zoom in" aria-label="Zoom in">+</button><button id="zOut" title="Zoom out" aria-label="Zoom out">−</button><button id="zIssue" title="Go to the issue" aria-label="Go to the issue">◎</button><button id="zAll" title="Whole plant" aria-label="Whole plant">⤢</button></div>
+    <div class="mtip" id="mtip"></div>
+
+    <div class="card drone" id="drone" aria-live="polite">
+      <div class="dh"><span class="eyebrow" id="dMode">LIVE INSPECTION</span><span class="pill info" id="dTask"></span><button class="x" id="dClose" title="Close" aria-label="Close">×</button></div>
+      <div class="dt" id="dTitle">—</div>
+      <div class="sub" id="dSub"></div>
+      <div class="dctl"><div class="seg" id="dSeg"><button data-v="rgb" aria-pressed="true">RGB</button><button data-v="ir" aria-pressed="false">Thermal</button></div><span class="mut">Simulated view · no real footage</span></div>
+      <canvas id="dCan" width="640" height="330" aria-label="Simulated drone view"></canvas>
+      <div class="tl"><button id="dPlay" aria-label="Play">▶</button><input type="range" id="dSeek" min="0" max="1000" value="0" aria-label="Flight time"><span class="num" id="dT">—</span></div>
+      <div class="rows" id="dRows"></div>
+      <div class="dres" id="dRes"></div>
+    </div>
+
+  </section>
+</main>
+<script src="config.js"></script>
+<script src="assets/live.js"></script>
+</body>
+</html>

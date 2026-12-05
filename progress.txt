@@ -1,0 +1,20 @@
+Ralph handoff — read first, then replace what changed. Keep it short: `npm run lint` fails above 60 lines or 8 KB.
+Issue outcomes live in docs/issues/done/*.md and docs/evidence/. The full 2026-12-02/03 log is docs/evidence/progress-log-2026-12.txt.
+
+Current state (2026-12-03)
+- v1 backlog SOL-01–SOL-27 is done; see docs/issues/done/.
+- SOL-28 (docs/issues/28-v1-acceptance-handoff.md) stays open only for an actual Windows browser against the shared
+  Mac-hosted backend. Runbook and Windows checklist: docs/shared-demo.md. Acceptance report: docs/evidence/sol28/README.md.
+- The durable demo keeps its existing case, database and paused replay; restart it only to load new endpoints.
+
+Recent changes on main
+- Agent workspace UI: team chat by default, three agent DMs, agent settings (SOUL.md, MEMORY.md, Tools, Connectors, Activity).
+- Each agent is a folder in backend/agents/<id>/: agent.json (label, sources, tools, skills, schema-checked), SOUL.md,
+  MEMORY.md (default operator notes) and skills/*.md. Platform playbooks are platform_engineer skills.
+- Check gate: the pre-commit hook and CI run lint and typecheck (TypeScript and basedpyright with a shrink-only baseline).
+  CI also runs the full API and browser suites. Each browser test gets its own server and database.
+
+Open follow-ups (not started)
+- Import boundaries between backend areas; a lint rule limiting useEffect to one shared data-loading hook.
+- Run the API suite in parallel with pytest-xdist (about 22 min on CI today).
+- Trim the Farm Manager SOUL.md only with live CLI Proxy checks; it is about 4–10x longer than the other agents' prompts.

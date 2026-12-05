@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Virtual Solar Farm</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 30 30%22%3E%3Ccircle cx=%2215%22 cy=%2215%22 r=%227%22 fill=%22%23f5a623%22/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* VOICE: a cinematic digital twin, calm, golden-hour light.
+   IDEA: an architectural visualisation you can orbit, where staff walk the site.
+   PICTURE: the 3D farm fills the whole screen; UI floats lightly on top.
+   COLOUR and TYPE: warm sun, olive grass, black glass; dark glass UI; Inter + JetBrains Mono.
+   LAYOUT: scene only; tiny HUD corners; character card slides in on click. */
+:root{color-scheme:dark;--ink:#eef1f4;--muted:#a3adba;--glass:rgba(14,18,24,.62);--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:#1b2028;color:var(--ink);font:14px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+#scene{position:fixed;inset:0}
+#scene canvas{display:block;touch-action:none}
+#overlay{position:fixed;inset:0;pointer-events:none;overflow:hidden}
+button{font:inherit;color:inherit}
+:focus-visible{outline:2px solid #1aa3c4;outline-offset:2px}
+
+.tag{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:7px;will-change:transform}
+.name{pointer-events:auto;display:inline-flex;align-items:center;gap:6px;padding:5px 11px 5px 9px;border-radius:999px;background:var(--glass);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.14);box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;white-space:nowrap}
+.name:hover{background:rgba(14,18,24,.82)}
+.name .dot{width:8px;height:8px;border-radius:50%;background:#8a94a3;flex:none}
+.name .nm{font-weight:600;font-size:12.5px}
+.name .rl{font-size:11.5px;color:var(--muted)}
+.name.ping{animation:ping .6s ease-out}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(26,163,196,.55)}100%{box-shadow:0 0 0 12px rgba(26,163,196,0)}}
+.bubble{position:relative;max-width:230px;padding:8px 12px;border-radius:14px;background:rgba(14,18,24,.78);backdrop-filter:blur(10px);color:#eef1f4;box-shadow:0 6px 18px rgba(0,0,0,.3);font-size:12.5px;line-height:1.35;font-weight:500;text-align:center;border:1px solid var(--c,#1aa3c4)}
+.bubble::after{content:"";position:absolute;left:50%;bottom:-7px;width:10px;height:10px;background:rgba(14,18,24,.9);border-right:1px solid var(--c);border-bottom:1px solid var(--c);transform:translateX(-50%) rotate(45deg)}
+.bubble.think{display:flex;gap:5px;padding:9px 13px;border-style:dashed}
+.bubble.think::after{border-style:dashed}
+.bubble.think i,.live i{width:7px;height:7px;border-radius:50%;background:var(--c,#1aa3c4);animation:blink 1.2s infinite}
+.bubble.think i:nth-child(2),.live i:nth-child(2){animation-delay:.2s}
+.bubble.think i:nth-child(3),.live i:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25;transform:translateY(0)}40%{opacity:1;transform:translateY(-2px)}}
+
+.site{position:absolute;left:0;top:0;padding:3px 9px;border-radius:6px;background:rgba(14,18,24,.5);color:#dfe4ea;font-size:11px;font-weight:500;letter-spacing:.01em;white-space:nowrap}
+.zone{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;padding:7px 12px;border-radius:10px;background:rgba(14,18,24,.78);backdrop-filter:blur(10px);box-shadow:0 6px 18px rgba(0,0,0,.3);border:1px solid #f5a623;font-size:12px;white-space:nowrap}
+.zone b{font-size:12.5px}
+.zone span{color:#ffc266;font-weight:600}
+.zone[data-tone=ok]{border-color:#2fb36b}.zone[data-tone=ok] span{color:#7be0a6}
+.zone[data-tone=info]{border-color:#3f7fe0}.zone[data-tone=info] span{color:#9cc2ff}
+
+.hud{position:fixed;display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:14px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.25)}
+#brand{top:14px;left:14px;padding:9px 14px 9px 10px}
+#snd{border:0;background:none;cursor:pointer;font-size:12px;padding:0 4px;opacity:.8;vertical-align:baseline}#snd:hover{opacity:1}
+#brand svg{flex:none}
+#brand .t{font-weight:700;font-size:15px;line-height:1.2}
+#brand .s{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+#ctrl{left:50%;bottom:16px;transform:translateX(-50%);flex-wrap:wrap;justify-content:center;max-width:calc(100% - 24px)}
+.ib{display:inline-grid;place-items:center;min-width:44px;min-height:44px;padding:0 12px;border-radius:10px;border:0;background:transparent;cursor:pointer;font-weight:600;font-size:13px}
+.ib:hover{background:rgba(255,255,255,.08)}
+.seg{display:flex;gap:2px;padding:3px;border-radius:11px;background:rgba(255,255,255,.06)}
+.seg .ib{min-width:44px;min-height:38px}
+.seg [aria-pressed=true]{background:rgba(255,255,255,.16)}
+#inject{background:#f0a23a;color:#1d1300}
+#inject:hover{background:#ffb83d}
+#inject:disabled{background:rgba(255,255,255,.06);color:#7d8794;cursor:default}
+#play .pa{display:block}#play .pl{display:none}
+#play[data-paused="1"] .pa{display:none}#play[data-paused="1"] .pl{display:block}
+
+#toasts{position:fixed;top:14px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;width:min(520px,calc(100% - 24px))}
+.toast{padding:9px 14px;border-radius:11px;background:var(--glass);backdrop-filter:blur(14px);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.25);font-size:13px;font-weight:500;border-left:0;transition:opacity .4s,transform .4s;text-align:center}
+.toast[data-tone=warn]{border-color:#f0a23a}
+.toast[data-tone=ok]{border-color:#3fbf7f}
+.toast.out{opacity:0;transform:translateY(-6px)}
+#hint{position:fixed;right:16px;top:14px;padding:9px 14px;font-size:13px;font-weight:500;transition:opacity .6s}
+#hint.gone{opacity:0;pointer-events:none}
+
+#card{position:fixed;top:14px;right:14px;bottom:14px;width:min(400px,calc(100% - 28px));display:flex;flex-direction:column;border-radius:18px;background:rgba(14,18,24,.8);backdrop-filter:blur(18px);border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,.4);transform:translateX(calc(100% + 30px));transition:transform .45s cubic-bezier(.2,.8,.2,1);overflow:hidden}
+#card.open{transform:none}
+.ch{display:flex;gap:12px;align-items:flex-start;padding:18px 16px 14px 18px;border-top:3px solid var(--c)}
+#cAvatar{flex:none;width:48px;height:48px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:22px;overflow:hidden}
+#cAvatar svg{width:128%;margin-top:22%;display:block}
+.ch h2{margin:0;font-size:19px;line-height:1.2}
+#cRole{margin:2px 0 0;color:var(--muted);font-size:13px;font-weight:500}
+#cClose{margin-left:auto;flex:none;width:44px;height:44px;border-radius:12px;border:0;background:rgba(255,255,255,.07);cursor:pointer;display:grid;place-items:center}
+#cClose:hover{background:rgba(255,255,255,.14)}
+#cBlurb{margin:0;padding:0 18px 12px;color:var(--muted);font-size:13px}
+#cStatus{display:flex;align-items:center;gap:10px;margin:0 18px 14px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05)}
+.pill{display:inline-flex;align-items:center;gap:6px;flex:none;padding:3px 10px;border-radius:999px;background:rgba(255,255,255,.08);font-weight:600;font-size:12px;color:var(--p)}
+.pill span{width:8px;height:8px;border-radius:50%;background:var(--p)}
+.task{font-size:13px;font-weight:500}
+.sec{margin:0;padding:8px 18px;font-size:12px;font-weight:700;color:var(--muted);border-top:1px solid var(--line)}
+#cScroll{flex:1;overflow-y:auto;padding:4px 18px 12px}
+#cTrace{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px}
+#cTrace li{position:relative;padding-left:14px}
+#cTrace li::before{content:"";position:absolute;left:0;top:5px;bottom:-8px;width:2px;background:rgba(255,255,255,.08)}
+#cTrace li::after{content:"";position:absolute;left:-3px;top:4px;width:8px;height:8px;border-radius:50%;background:var(--k,#8a94a3)}
+#cTrace li[data-k=TRIGGER]{--k:#e09a1a}#cTrace li[data-k=THOUGHT]{--k:#8a94a3}#cTrace li[data-k=ACTION]{--k:#1aa3c4}
+#cTrace li[data-k=OBSERVATION]{--k:#3f7fe0}#cTrace li[data-k=HANDOFF]{--k:#7c5ce0}#cTrace li[data-k=DECISION],#cTrace li[data-k=RESULT]{--k:#2fb36b}
+.meta{display:flex;gap:8px;align-items:baseline;font-size:11.5px}
+.meta time{font-family:"JetBrains Mono",monospace;color:var(--muted)}
+.meta b{font-size:11px;color:var(--k);letter-spacing:.02em}
+.meta .from{color:var(--muted)}
+#cTrace p{margin:2px 0 0;font-size:13.5px}
+#cTrace pre{margin:6px 0 0;padding:9px 11px;border-radius:9px;background:rgba(0,0,0,.35);border:1px solid var(--line);color:#cfe3f5;font:11.5px/1.55 "JetBrains Mono",monospace;white-space:pre-wrap;word-break:break-word}
+#cTrace .live{display:flex;align-items:center;gap:5px;color:var(--c);font-weight:600;font-size:12.5px;--c:var(--c)}
+#cTrace .live::after,#cTrace .live::before{display:none}
+.empty{margin:4px 0;color:var(--muted);font-size:13px}
+#cTools{display:flex;flex-wrap:wrap;gap:6px;padding:4px 18px 16px}
+#cTools code{padding:4px 8px;border-radius:7px;background:rgba(255,255,255,.07);font:12px "JetBrains Mono",monospace}
+.note{font-size:11.5px;color:var(--muted);padding:0 18px 14px}
+#nogl{position:fixed;inset:0;display:grid;place-items:center;padding:24px;text-align:center;font-size:15px}
+@media (max-width:760px){
+  #card{top:auto;left:10px;right:10px;width:auto;height:62vh;bottom:10px;transform:translateY(calc(100% + 20px))}
+  #card.open{transform:none}
+  .name .rl{display:none}
+  #hint{display:none}
+  .site{display:none}
+}
+@media (prefers-reduced-motion:reduce){.bubble.think i,.live i,.name.ping{animation:none}#card{transition:none}}
+
+/* ---- live data additions ---- */
+#brand .s .live{display:inline-flex;align-items:center;gap:5px;margin-left:2px;font-weight:600}
+#brand .s .live::before{content:"";width:7px;height:7px;border-radius:50%;background:#8a94a3}
+#brand .s .live[data-state=live]{color:#7be0a6}#brand .s .live[data-state=live]::before{background:#3fbf7f;animation:dping 1.8s infinite}
+#brand .s .live[data-state=paused]{color:#ffc266}#brand .s .live[data-state=paused]::before{background:#f0a23a}
+#brand .s .live[data-state=off]{color:#ff8f8f}#brand .s .live[data-state=off]::before{background:#ff5d5d}
+#wx{color:var(--muted);text-transform:capitalize}
+.site.invl{background:rgba(120,30,30,.75);color:#ffe3e3}
+.site.crew{background:rgba(30,90,55,.85);color:#dfffe9;font-weight:600}
+.zone.hot{pointer-events:auto;cursor:pointer;border-color:#ff6a3d;font:inherit;color:inherit}
+.zone.hot span{color:#ffb199}
+#tip{position:fixed;left:0;top:0;z-index:30;padding:6px 10px;border-radius:9px;background:rgba(14,18,24,.88);border:1px solid var(--line);font-size:12px;pointer-events:none;white-space:nowrap}
+#tip b{font-family:"JetBrains Mono",monospace;font-size:11.5px}
+#card #cInfo{display:none;flex:1;overflow-y:auto;padding:4px 18px 16px}
+#card.info #cInfo{display:block}
+#card.info #cScroll,#card.info #cTools,#card.info .sec,#card.info .note{display:none}
+.kv2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 12px}
+.kv2 div{padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05)}
+.kv2 dt{font-size:11.5px;color:var(--muted)}.kv2 dd{margin:2px 0 0;font:600 14px "JetBrains Mono",monospace}
+#cInfo h4{margin:6px 0 8px;font-size:12px;color:var(--muted)}
+.sgrid{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.sg{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:8px;border:1px solid var(--line);background:rgba(47,95,208,.25);cursor:pointer;font:600 12px "JetBrains Mono",monospace}
+.sg small{font-weight:400;font-size:10.5px;color:var(--muted)}
+.sg.low{background:rgba(240,162,58,.3);border-color:#f0a23a}.sg.zero{background:rgba(224,82,74,.35);border-color:#e0524a}.sg.no_data{background:rgba(120,130,145,.25)}
+.mstrip{display:grid;grid-template-columns:repeat(11,1fr);gap:4px;margin-bottom:10px}
+.mstrip button{aspect-ratio:1/1.5;border-radius:6px;border:1px solid rgba(255,255,255,.15);color:#fff;font:600 11px "JetBrains Mono",monospace;cursor:pointer;padding:0}
+.mstrip button[aria-pressed=true]{outline:2px solid #fff;outline-offset:1px}
+#opPanel{position:fixed;left:14px;bottom:16px;z-index:25;display:flex;gap:8px;align-items:center;padding:8px 10px;font-size:12.5px}
+#opPanel select{font:inherit;color:inherit;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+#opPanel b{color:#ffc266}
+#offline{position:fixed;left:50%;top:70px;transform:translateX(-50%);padding:10px 16px;border-radius:12px;background:rgba(90,20,20,.85);border:1px solid #ff5d5d;font-size:13px;z-index:40}
+@keyframes dping{0%{box-shadow:0 0 0 0 rgba(63,191,127,.6)}100%{box-shadow:0 0 0 8px rgba(63,191,127,0)}}
+/* dashboard entry + overlay */
+#dashCard{position:fixed;top:84px;left:14px;z-index:20;display:flex;align-items:center;gap:12px;padding:11px 14px 11px 12px;border-radius:14px;
+ background:rgba(14,18,24,.7);backdrop-filter:blur(14px);border:1px solid rgba(245,166,35,.45);box-shadow:0 10px 30px rgba(0,0,0,.3);cursor:pointer;text-align:left;min-width:236px;transition:transform .2s,border-color .2s,background .2s}
+#dashCard:hover{transform:translateY(-1px);border-color:#f5a623;background:rgba(14,18,24,.85)}
+#dashCard .ic{flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:rgba(245,166,35,.14);color:#ffc266}
+#dashCard b{display:block;font-size:14px;line-height:1.2}
+#dashCard small{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted);margin-top:2px}
+#dashCard small i{width:7px;height:7px;border-radius:50%;background:#3fbf7f}
+#dashCard[data-issues] small i{background:#f0a23a;animation:dping2 1.8s infinite}
+#dashCard .go{margin-left:auto;color:var(--muted)}
+@keyframes dping2{0%{box-shadow:0 0 0 0 rgba(240,162,58,.6)}100%{box-shadow:0 0 0 9px rgba(240,162,58,0)}}
+#dashView{position:fixed;inset:0;z-index:60;background:#0d1117;opacity:0;visibility:hidden;transition:opacity .35s,visibility .35s}
+#dashView.open{opacity:1;visibility:visible}
+#dashView iframe{width:100%;height:100%;border:0;display:block}
+#dashLoad{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px;pointer-events:none}
+@media (max-width:760px){#dashCard{top:auto;bottom:96px;left:10px;min-width:0}#opPanel{bottom:96px}}
+@media (prefers-reduced-motion:reduce){#dashCard small i{animation:none}#dashView{transition:none}}
+</style>
+</head>
+<body>
+<div id="scene" aria-label="3D view of a solar farm with three AI agents"></div>
+<div id="overlay"></div>
+
+<div id="brand" class="hud">
+  <svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="6" fill="#f5a623"/><g stroke="#f5a623" stroke-width="2.2" stroke-linecap="round"><path d="M15 2.5V6M15 24v3.5M2.5 15H6M24 15h3.5M6.2 6.2l2.4 2.4M21.4 21.4l2.4 2.4M6.2 23.8l2.4-2.4M21.4 8.6l2.4-2.4"/></g></svg>
+  <div><div class="t">Virtual Solar Farm</div><div class="s"><span id="clock">connecting…</span> · <span id="kw">— kW</span> · <span id="wx"></span><button id="snd" type="button" aria-label="Weather sound"></button> <span class="live" id="live" data-state="off">Connecting</span></div></div>
+</div>
+<div id="hint" class="hud">Click a character, an inverter or a panel</div>
+<div id="toasts" aria-live="polite"></div>
+
+<div id="ctrl" class="hud" role="toolbar" aria-label="Simulation clock">
+  <button id="play" class="ib" type="button" aria-label="Play" data-paused="1">
+    <svg class="pa" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="2" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="9.5" y="2" width="3.5" height="12" rx="1" fill="currentColor"/></svg>
+    <svg class="pl" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 2.5v11l9.5-5.5z" fill="currentColor"/></svg>
+  </button>
+  <div class="seg" role="group" aria-label="Speed" id="speeds"></div>
+</div>
+<div id="opPanel" class="hud" hidden><b>Operator</b>
+  <label>Branch <select id="opBranch"><option>main</option><option>ess_bait</option><option>partial</option><option>shading</option><option>rain</option><option>comm</option></select></label>
+  <button id="opReset" class="ib" type="button">Reset demo</button>
+</div>
+<div id="tip" hidden></div>
+<button id="dashCard" type="button" aria-controls="dashView" aria-label="Open dashboard">
+  <span class="ic"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><rect x="1.5" y="1.5" width="6.5" height="8" rx="1.6" fill="currentColor"/><rect x="10" y="1.5" width="6.5" height="5" rx="1.6" fill="currentColor" opacity=".7"/><rect x="1.5" y="11.5" width="6.5" height="5" rx="1.6" fill="currentColor" opacity=".7"/><rect x="10" y="8.5" width="6.5" height="8" rx="1.6" fill="currentColor"/></svg></span>
+  <span><b>Dashboard</b><small><i></i><span id="dashSub">Command centre</span></small></span>
+  <svg class="go" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M5 2.5l4.5 4.5L5 11.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+</button>
+<div id="dashView" role="dialog" aria-modal="true" aria-label="Command centre dashboard" aria-hidden="true"><div id="dashLoad">Loading dashboard…</div></div>
+
+<aside id="card" aria-hidden="true" aria-label="Agent details">
+  <div class="ch">
+    <div id="cAvatar" aria-hidden="true"></div>
+    <div><h2 id="cName"></h2><p id="cRole"></p></div>
+    <button id="cClose" type="button" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3l10 10M13 3L3 13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
+  </div>
+  <p id="cBlurb"></p>
+  <div id="cStatus"></div>
+  <div id="cInfo"></div>
+  <h3 class="sec">Reasoning and actions (ReAct)</h3>
+  <div id="cScroll"><ol id="cTrace"></ol></div>
+  <h3 class="sec">Tools</h3>
+  <div id="cTools"></div>
+  <div class="note">Steps come from the platform event stream (incident.step, handoff).</div>
+</aside>
+<div id="nogl" hidden>This view needs WebGL. Try a recent Chrome, Edge or Safari.</div>
+<script src="config.js"></script>
+<script src="assets/farm.js"></script>
+</body>
+</html>

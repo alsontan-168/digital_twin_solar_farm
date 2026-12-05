@@ -1,0 +1,5 @@
+#!/bin/sh
+# Installed by `npm install` (scripts/install-hooks.mjs). CI runs the same checks plus the test suites.
+set -e
+npm run --silent lint
+npm run --silent typecheck
