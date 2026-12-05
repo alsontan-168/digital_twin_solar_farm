@@ -20,6 +20,8 @@ if (suite === 'all' || suite === 'api') {
 
 // The apps that live beside the backend: Helio (the operator UI) and the Command Centre (gateway and dashboards).
 if (testStatus === 0 && (suite === 'all' || suite === 'apps')) {
+  // the demo supervisor (scripts/demo-control.mjs) that rewinds the farm for Helio's Storylines
+  testStatus ||= run(process.execPath, ['--test', 'scripts/demo-control.test.mjs']);
   for (const app of ['helio', 'command-centre']) {
     testStatus ||= run('npm', ['--prefix', app, 'test']);
   }

@@ -1,0 +1,145 @@
+// Helio's Storylines against a stand-in gateway: /health, /api/v1/incidents, /agent/feed, /admin/clock and the
+// demo supervisor's /demo/state and /demo/rewind. Needs a built out/index.html (npm run build).
+import {test, before, after} from 'node:test';
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {chromium} from 'playwright';
+
+const HELIO = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'out', 'index.html');
+const DUST = ['INV-09.PV07', 'INV-09.PV08', 'INV-09.PV09', 'INV-09.PV10', 'INV-09.PV11', 'INV-09.PV12'];
+const line = (seq, incident_id, kind, agent, text, to = null) => ({id: `f${seq}`, seq, incident_id, kind, agent, to, text, ref: null,
+  time: `2026-12-05T10:${String(20 + seq).padStart(2, '0')}:00+08:00`});
+
+let server, base, browser;
+let playback, incidents, feed, clockCalls, demo, rewinds;
+function reset() {
+  playback = {time: '2026-12-05T10:33:00+08:00', paused: true, speed: 1};
+  incidents = [{incident_id: 'INC-0001', status: 'awaiting_field', targets: ['INV-12.PV03.M14'], title: 'Persistent module power deficit'},
+    {incident_id: 'INC-0002', status: 'awaiting_field', targets: DUST, title: 'INV-09 strings below baseline'}];
+  feed = [
+    line(1, 'INC-0002', 'incident_opened', 'pe', 'INV-09 strings below baseline'),
+    line(2, 'INC-0002', 'note', 'pe', 'Incident INC-0002 and its evidence.'),
+    line(3, 'INC-0002', 'handoff', 'pe', 'Request a targeted field inspection of INV-09.PV07–PV12.', 'ops'),
+    line(4, 'INC-0002', 'task_completed', 'ops', 'Drone inspection T-0002 finished: soiling, 79% coverage, no cracks, 0 hotspots.'),
+    line(5, 'INC-0001', 'note', 'mgr', 'Wait; keep INC-0001 with Ops.'),
+  ];
+  clockCalls = []; rewinds = [];
+  demo = {status: 'running', error: null, last: null, checkpoints: [{name: 'main-0945', at: '2026-12-05T01:45:00.000Z'}]};
+}
+
+before(async () => {
+  assert.ok(fs.existsSync(HELIO), 'out/index.html missing: run npm run build');
+  reset();
+  server = http.createServer((req, res) => {
+    const u = new URL(req.url, 'http://x');
+    const send = (status, body) => { res.writeHead(status, {'content-type': 'application/json'}); res.end(JSON.stringify(body)); };
+    const body = () => new Promise((r) => { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => r(b ? JSON.parse(b) : null)); });
+    if (u.pathname === '/helio.html') { res.writeHead(200, {'content-type': 'text/html'}); return res.end(fs.readFileSync(HELIO)); }
+    if (u.pathname === '/index.html' || u.pathname === '/dashboard.html') { res.writeHead(200, {'content-type': 'text/html'}); return res.end('<!doctype html><title>stub</title>'); }
+    if (u.pathname === '/health') return send(200, {ok: true, status: 'ready', playback});
+    if (u.pathname === '/api/v1/incidents') return send(200, {ok: true, data: {items: incidents, next_cursor: null}});
+    if (u.pathname === '/agent/feed') return send(200, {items: [...feed].reverse(), next_before: null});
+    if (u.pathname === '/admin/clock' && req.method === 'POST') {
+      return body().then((b) => { clockCalls.push(b); Object.assign(playback, b.speed ? {speed: b.speed} : {}, 'paused' in b ? {paused: b.paused} : {}); send(200, {ok: true, data: playback}); });
+    }
+    if (u.pathname === '/demo/state') return demo ? send(200, demo) : send(502, {ok: false, error: {code: 'demo_unavailable', message: 'The demo supervisor is not running.'}});
+    if (u.pathname === '/demo/rewind' && req.method === 'POST') {
+      return body().then((b) => {
+        rewinds.push(b); demo = {...demo, status: 'rewinding'};
+        setTimeout(() => {
+          demo = {...demo, status: 'running', last: {checkpoint: b.checkpoint, saved_as: 'run-20261205-101500'}};
+          playback = {time: '2026-12-05T09:45:00+08:00', paused: true, speed: 1};
+          incidents = [incidents[0]]; feed = [];
+        }, 700);
+        send(202, {ok: true, status: 'rewinding', checkpoint: b.checkpoint});
+      });
+    }
+    send(404, {});
+  });
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  base = `http://127.0.0.1:${server.address().port}`;
+  browser = await chromium.launch();
+});
+after(async () => { await browser?.close(); server?.close(); });
+
+async function openStory(id) {
+  const page = await browser.newPage({viewport: {width: 1440, height: 900}});
+  page.errors = []; page.on('pageerror', (e) => page.errors.push(e.message));
+  await page.goto(`${base}/helio.html`);
+  await page.locator('#boot').waitFor({state: 'detached', timeout: 15000});
+  await page.click('#sbtog');
+  await page.click(`#stories button[data-story=${id}]`);
+  await page.locator('#story').waitFor({state: 'visible'});
+  return page;
+}
+
+test('the sidebar lists the storylines and the dust story shows its steps and what the agents said', async () => {
+  reset();
+  const page = await openStory('dust');
+  assert.deepEqual(await page.locator('#stories button .tx').allTextContents(), ['Dust on six strings', 'Cracked panel', 'Past cases']);
+  assert.equal(await page.locator('#stories button[data-story=dust]').getAttribute('aria-current'), 'page');
+  await page.locator('#story h1').getByText('Dust on six strings').waitFor();
+  await page.locator('#stFarm').getByText('5 Dec · 10:33').waitFor();
+  const steps = page.locator('#stSteps li');
+  await steps.nth(2).locator('[data-reached=true]').waitFor();
+  assert.deepEqual(await steps.evaluateAll((els) => els.map((e) => e.querySelector('[data-reached]').dataset.reached)),
+    ['true', 'true', 'true', 'false', 'false', 'false']);
+  const said = page.locator('#stFeed li');
+  await said.first().waitFor();
+  const text = await page.locator('#stFeed').innerText();
+  assert.match(text, /Request a targeted field inspection/);
+  assert.match(text, /Platform Engineer → Field Ops Manager/);
+  assert.doesNotMatch(text, /and its evidence/);
+  assert.doesNotMatch(text, /keep INC-0001/);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test('Play and Pause drive the farm clock', async () => {
+  reset();
+  const page = await openStory('dust');
+  await page.getByRole('button', {name: 'Play 4×'}).click();
+  await page.getByRole('button', {name: 'Pause'}).waitFor();
+  await page.getByRole('button', {name: 'Pause'}).click();
+  await page.getByRole('button', {name: 'Play 4×'}).waitFor();
+  assert.deepEqual(clockCalls, [{speed: 4, paused: false}, {paused: true}]);
+  await page.close();
+});
+
+test('Restart from 09:45 asks first, rewinds the whole farm, then shows it at 09:45', async () => {
+  reset();
+  const page = await openStory('dust');
+  await page.getByRole('button', {name: 'Restart from 09:45'}).click();
+  await page.locator('#stConfirm').getByText(/saved first/).waitFor();
+  await page.locator('#stConfirm').getByRole('button', {name: 'Cancel'}).click();
+  assert.equal(rewinds.length, 0);
+  await page.getByRole('button', {name: 'Restart from 09:45'}).click();
+  await page.locator('#stConfirm').getByRole('button', {name: 'Restart the farm'}).click();
+  await page.locator('#stStatus').getByText(/Rewinding/).waitFor();
+  await page.locator('#stStatus').getByText(/Back at 09:45/).waitFor({timeout: 10000});
+  assert.match(await page.locator('#stStatus').innerText(), /run-20261205-101500/);
+  await page.locator('#stFarm').getByText('5 Dec · 09:45').waitFor({timeout: 10000});
+  assert.deepEqual(rewinds, [{checkpoint: 'main-0945'}]);
+  await page.close();
+});
+
+test('without the demo supervisor the restart button explains what is missing', async () => {
+  reset(); demo = null;
+  const page = await openStory('crack');
+  const restart = page.getByRole('button', {name: 'Restart from 09:45'});
+  await page.locator('#stStatus').getByText(/demo supervisor/).waitFor();
+  assert.equal(await restart.isDisabled(), true);
+  await page.close();
+});
+
+test('the past cases story lists the seven earlier cases', async () => {
+  reset();
+  const page = await openStory('history');
+  await page.locator('#stCases li').first().waitFor();
+  assert.equal(await page.locator('#stCases li').count(), 7);
+  assert.match(await page.locator('#stCases').innerText(), /Tree shade, trimmed/);
+  await page.close();
+});
