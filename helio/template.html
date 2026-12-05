@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Helio · Solar Farm Overview</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b120e;font:15px system-ui,sans-serif}
+#scene,#fallback,#markers{position:fixed;inset:0;width:100%;height:100%}
+canvas{display:block;touch-action:none}#scene:empty,#markers{pointer-events:none}[hidden]{display:none!important}
+.pin{position:absolute;left:0;top:0;pointer-events:auto;font-size:12px;cursor:pointer}
+nav{position:fixed;bottom:12px;right:12px;display:flex;gap:4px}
+nav button{font:inherit;cursor:pointer}
+
+/* Loading screen: inline so it paints before the 5 MB app is parsed */
+#boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,#16241b 0%,#0b120e 62%);color:#eaf1ec;font:15px/1.45 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .7s ease,visibility 0s .7s}
+#boot.out{opacity:0;visibility:hidden}
+.b-in{display:flex;flex-direction:column;align-items:center;gap:14px;padding:24px;text-align:center;width:min(560px,100%)}
+.b-bar{max-width:420px}
+.b-logo{display:flex;align-items:center;gap:14px}
+.b-sun{width:58px;height:58px}.b-rays{transform-origin:50% 50%;animation:bspin 14s linear infinite}
+.b-core{animation:bglow 2.4s ease-in-out infinite;transform-origin:50% 50%}
+.b-word{font-size:44px;font-weight:700;letter-spacing:-.02em}
+.b-tag{margin:0;color:#9aaba1;font-size:15px}
+.b-bar{position:relative;width:100%;height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden;margin-top:18px}
+.b-bar i{position:absolute;inset:0;background:#c6ef7a;transform-origin:0 50%;transform:scaleX(.06);transition:transform .6s cubic-bezier(.2,.8,.2,1)}
+.b-bar b{position:absolute;top:0;bottom:0;width:30%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.45),transparent);animation:bshim 1.3s ease-in-out infinite}
+.b-msg{margin:0;min-height:1.45em;color:#c3cec7;font-size:13.5px;font-variant-numeric:tabular-nums}
+.b-agents{border:0;padding:0;min-width:0;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+.b-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.b-agents span{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 6px;border-radius:999px;border:1px solid rgba(255,255,255,.09);color:#7f9187;font-size:12.5px;transition:color .4s,border-color .4s,background .4s}
+.b-agents span i{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;font:700 10px system-ui;font-style:normal;background:rgba(255,255,255,.08);color:#7f9187;transition:background .4s,color .4s}
+.b-agents span.on{color:#eaf1ec;border-color:color-mix(in srgb,var(--ac) 55%,transparent);background:color-mix(in srgb,var(--ac) 10%,transparent)}
+.b-agents span.on i{background:var(--ac);color:#0b120e}
+.b-note{margin:10px 0 0;font-size:11.5px;color:#5f7067}
+@keyframes bspin{to{transform:rotate(360deg)}}
+@keyframes bglow{0%,100%{opacity:1}50%{opacity:.78}}
+@keyframes bshim{0%{left:-30%}100%{left:100%}}
+@media (prefers-reduced-motion:reduce){.b-rays,.b-core,.b-bar b{animation:none}.b-bar i,#boot{transition:none}}
+</style>
+</head>
+<body>
+<div id="boot" role="status" aria-live="polite" aria-label="Loading Helio">
+  <div class="b-in">
+    <div class="b-logo">
+      <svg class="b-sun" viewBox="0 0 60 60" aria-hidden="true"><g class="b-rays" stroke="#f5b72a" stroke-width="4" stroke-linecap="round"><path d="M30 5v8M30 47v8M5 30h8M47 30h8M12.3 12.3l5.7 5.7M42 42l5.7 5.7M12.3 47.7l5.7-5.7M42 18l5.7-5.7"/></g><circle class="b-core" cx="30" cy="30" r="11" fill="#f5b72a"/></svg>
+      <span class="b-word">Helio</span>
+    </div>
+    <p class="b-tag">AI agents that look after your solar farm</p>
+    <div class="b-bar" aria-hidden="true"><i id="bootFill"></i><b></b></div>
+    <p class="b-msg" id="bootMsg">Loading Helio</p>
+    <fieldset class="b-agents"><legend class="b-sr">Agents</legend>
+      <span data-a="pe" style="--ac:#38bdf8"><i>PE</i>Platform Engineer</span>
+      <span data-a="ops" style="--ac:#f59e0b"><i>FO</i>Field Ops Manager</span>
+      <span data-a="fm" style="--ac:#a78bfa"><i>FM</i>Farm Manager</span>
+    </fieldset>
+    <p class="b-note">Live farm · solar-agents</p>
+  </div>
+</div>
+<script>
+// Boot sequence: paint the loading screen first, then start the app (kept as text so it is not parsed before the first paint).
+window.__boot=(function(){
+  var t0=performance.now(),$=function(id){return document.getElementById(id)},ended=false;
+  return {
+    step:function(p,msg){var f=$("bootFill");if(f)f.style.transform="scaleX("+p+")";if(msg)$("bootMsg").textContent=msg;},
+    done:function(){
+      if(ended)return;ended=true;this.step(1,"Ready");
+      var chips=document.querySelectorAll(".b-agents span"),wait=Math.max(0,1600-(performance.now()-t0));
+      chips.forEach(function(c,i){setTimeout(function(){c.classList.add("on")},120+i*220)});
+      setTimeout(function(){var b=$("boot");b.classList.add("out");setTimeout(function(){b.remove()},800)},Math.max(wait,120+chips.length*220+350));
+    }
+  };
+})();
+window.__boot.step(.12,"Loading Helio");
+requestAnimationFrame(function(){requestAnimationFrame(function(){setTimeout(function(){
+  window.__boot.step(.3,"Starting Helio");
+  var s=document.createElement("script");s.type="module";s.textContent=document.getElementById("app").textContent;document.body.appendChild(s);
+},30)})});
+</script>
+<script type="text/plain" id="app">/*APP*/</script>
+</body>
+</html>
