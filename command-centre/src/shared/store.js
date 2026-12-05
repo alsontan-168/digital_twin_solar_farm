@@ -3,6 +3,7 @@
 import { api, items, invId, CFG, normId } from './api.js';
 import { bus } from './bus.js';
 import { clock } from './clock.js';
+import { liveOnly } from './replay.js';
 
 export const N_INV = 12, N_STR = 18;
 export const AUX = { emi: 'EMI-01', meter: 'METER-01', ess: 'ESS-01', acd: 'ACD-01' };
@@ -104,20 +105,22 @@ export function startStore() {
     }, 400);
   });
   bus.on('ev', (ev) => { if (ev.time && ev.type !== 'chat.message') clock.nudge(ev.time); });
-  bus.on('ev:alarm.raised', refreshers.alarms); bus.on('ev:alarm.cleared', refreshers.alarms);
-  for (const t of ['incident.created', 'incident.updated', 'anomaly.detected']) bus.on('ev:' + t, refreshers.incidents);
+  // during a story replay the farm's incidents come from the replay (replay.js): live re-reads wait
+  const live = (fn) => liveOnly(store, fn);
+  bus.on('ev:alarm.raised', live(refreshers.alarms)); bus.on('ev:alarm.cleared', live(refreshers.alarms));
+  for (const t of ['incident.created', 'incident.updated', 'anomaly.detected']) bus.on('ev:' + t, live(refreshers.incidents));
   bus.on('ev:agent.status', (ev) => { setAgent(ev.data.agent, { status: ev.data.status, incident_id: ev.incident_id }); });
   bus.on('ev:task.started', (ev) => { const t = ev.data || {}; if (t.created_by || t.assignee) setAgent(t.assignee || t.created_by, { current_task: `${t.type || 'task'} ${t.task_id || ''}`.trim() }); });
   bus.on('ev:incident.step', (ev) => { const d = ev.data || {}; if (d.agent) setAgent(d.agent, { current_task: d.text || '' }); });
   for (const t of ['vendor_ticket.created', 'vendor_ticket.reply', 'vendor_ticket.visit', 'vendor_ticket.closed']) bus.on('ev:' + t, (ev) => upsertTicket(ev.data));
   bus.on('ev:field.visit', () => { refreshers.tickets(); refreshTelemetry(); });
-  bus.on('ev:approval.requested', refreshers.approvals); bus.on('ev:approval.decided', refreshers.approvals);
+  bus.on('ev:approval.requested', live(refreshers.approvals)); bus.on('ev:approval.decided', live(refreshers.approvals));
   for (const t of ['task.started', 'task.completed', 'task.failed']) bus.on('ev:' + t, (ev) => {
-    refreshers.assets();
+    live(refreshers.assets)();
     if (ev.data && ev.data.task_id) store.tasks[ev.data.task_id] = { ...(store.tasks[ev.data.task_id] || {}), ...ev.data };
   });
   // overlay changes rewrite data after the action: re-read telemetry (views re-pull their curves on this event)
-  for (const t of ['isolation.updated', 'task.completed', 'field.visit', 'command.verified']) bus.on('ev:' + t, () => { refreshTelemetry(); bus.emit('data:rewritten', t); });
+  for (const t of ['isolation.updated', 'task.completed', 'field.visit', 'command.verified']) bus.on('ev:' + t, live(() => { refreshTelemetry(); bus.emit('data:rewritten', t); }));
   bus.on('ev:sim.reset', () => { store.tasks = {}; refreshAll(); bus.emit('data:rewritten', 'reset'); });
   bus.on('ev:sim.branch', () => { refreshAll(); bus.emit('data:rewritten', 'branch'); });
   bus.on('clock:mode', () => refreshTelemetry());

@@ -70,3 +70,62 @@ export function storyFeed(feed, incidentId) {
   return (feed || []).filter((i) => i.incident_id === incidentId && !LOOKUP.test(i.text || ''))
     .sort((a, b) => a.seq - b.seq);
 }
+
+/* ---------- the recorded replay ----------
+   A replay plays one incident's recorded platform events (scripts/export_story_replay.py) on the live 3D farm,
+   squeezed into about a minute and a half: the agents' messages stay up long enough to read, the quiet minutes
+   between moments shrink to a few seconds, and the drone and the robot get time to fly and clean. */
+const simMs = (e) => Date.parse(e.time);
+// status lines the platform writes for each change: the steps panel and the handoff messages already say them
+const STATUS_LINE = /^(Updated INC-\d+: [a-z_]+\.|Handed INC-\d+ to [a-z]+\.|(T|APR|VT)-\d+: [a-z_]+\.)$/;
+const isLookupStep = (e) => e.type === 'incident.step' && (LOOKUP.test(e.data?.text || '') || STATUS_LINE.test(e.data?.text || ''));
+const spoken = (e) => (e.type === 'incident.step' && !isLookupStep(e)) || e.type === 'handoff' || e.type === 'approval.decided';
+
+/** When (ms from the start) each recorded event is shown. */
+export function replayPlan(events, {say = 2800, quiet = 120, perSimMinute = 600, minGap = 1500, maxGap = 7000} = {}) {
+  const plan = [];
+  const started = {};
+  let at = 0;
+  events.forEach((e, i) => {
+    if (i > 0) {
+      const prev = events[i - 1], minutes = (simMs(e) - simMs(prev)) / 60000;
+      at += minutes >= 1 ? Math.min(maxGap, Math.max(minGap, minutes * perSimMinute)) : spoken(prev) ? say : quiet;
+    }
+    const kind = e.data?.type;
+    if (e.type === 'task.started') started[kind] = at;
+    if (e.type === 'task.completed' && started[kind] != null) at = Math.max(at, started[kind] + (kind === 'robot_cleaning' ? 10500 : 6500));
+    plan.push({at, ev: e});
+  });
+  return plan;
+}
+
+/** The replay's conversation: what each agent said or handed over, without the look-ups. */
+export function replayChat(events) {
+  const out = [];
+  for (const e of events) {
+    const d = e.data || {};
+    if (e.type === 'incident.step' && !isLookupStep(e)) out.push({seq: e.seq, time: e.time, agent: d.agent, to: null, kind: d.kind, text: d.text});
+    if (e.type === 'handoff') out.push({seq: e.seq, time: e.time, agent: d.from, to: d.to, kind: 'handoff', text: d.summary});
+    if (e.type === 'approval.decided' && d.decision) {
+      const verdict = d.decision.decision === 'approve' ? 'Approved' : 'Rejected';
+      out.push({seq: e.seq, time: e.time, agent: d.decision.by, to: null, kind: 'approval', text: `${verdict}: ${d.decision.comment || d.summary || ''}`.trim()});
+    }
+  }
+  return out;
+}
+
+/** The incident and feed a replay has reached so far, in the shape stepsReached reads. */
+export function replayState(events) {
+  let incident = null;
+  const feed = [];
+  for (const e of events) {
+    const d = e.data || {};
+    if (e.type === 'incident.created') incident = {incident_id: e.incident_id, status: d.status || 'open', targets: []};
+    if (!incident) continue;
+    if (e.type === 'anomaly.detected') incident.targets = d.targets || [];
+    if (e.type === 'incident.updated' && d.status) incident.status = d.status;
+    if (e.type === 'task.completed') feed.push({incident_id: e.incident_id, kind: 'task_completed', text: `${(d.type || '').replace('_', ' ')} ${d.task_id || ''}`.replace('robot cleaning', 'robot cleaning clean')});
+    if (e.type === 'approval.decided') feed.push({incident_id: e.incident_id, kind: 'approval_decided', text: d.summary || ''});
+  }
+  return {incident, feed};
+}

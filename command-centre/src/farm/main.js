@@ -20,7 +20,9 @@ import { api, CFG, items, normId, parseStr, invId } from '../shared/api.js';
 import { bus } from '../shared/bus.js';
 import { clock, hhmm, dayLabel, tsHHMM, isoLocal, dayStartMs } from '../shared/clock.js';
 import { connectEvents, sseState } from '../shared/sse.js';
-import { store, startStore, invState, stringRatio, STATE_LABEL, fmt, agentKey } from '../shared/store.js';
+import { store, startStore, refreshAll, invState, stringRatio, STATE_LABEL, fmt, agentKey } from '../shared/store.js';
+import { createReplay } from '../shared/replay.js';
+import { decisionOf } from '../shared/text.js';
 import { clay } from '../shared/avatar.js';
 import { createWeatherFx, fxFromWeather, sound } from '../shared/weatherfx.js';
 import { chipText, pickToInfo, infoToPick } from '../shared/mapLink.js';
@@ -1358,7 +1360,7 @@ function routeTo(a, p) {
 async function doHandoff(fromId, toId, summary, quick) {
   const A = AGENTS[fromId], B = AGENTS[toId]; if (!A || !B) return;
   // at high replay speed or with a backlog, skip the walk so the scene keeps up with the platform
-  const k = Math.max(1, Math.min(3, (clock.speed || 60) / 60));
+  const k = Math.max(replayPace, Math.min(3, (clock.speed || 60) / 60));
   for (const x of [A, B]) x.speed = 3.4 * k;
   if (quick) {
     setStatus(A, 'talk', `Handing over to ${B.name}`); say(A, summary.length > 110 ? summary.slice(0, 107) + '…' : summary, 3);
@@ -1436,7 +1438,7 @@ bus.on('ev:task.completed', (ev) => {
 });
 bus.on('ev:task.failed', (ev) => { droneReturn(); robotReturn(false); toast(`task.failed · ${ev.data.task_id}`, 'warn'); });
 bus.on('ev:approval.requested', (ev) => toast(`approval.requested · ${ev.data.summary || ev.data.approval_id}`, 'warn'));
-bus.on('ev:approval.decided', (ev) => toast(`approval.decided · ${ev.data.approval_id} ${ev.data.decision || ''}`, ev.data.decision === 'approved' ? 'ok' : 'warn'));
+bus.on('ev:approval.decided', (ev) => { const word = decisionOf(ev.data); toast(`approval.decided · ${ev.data.approval_id} ${word}`.trim(), word === 'approved' ? 'ok' : 'warn'); });
 bus.on('ev:alarm.raised', (ev) => toast(`alarm · ${ev.data.device_id} ${ev.data.name}`, 'warn'));
 bus.on('ev:alarm.cleared', (ev) => toast(`alarm cleared · ${ev.data.device_id} ${ev.data.name}`, 'ok'));
 bus.on('ev:ticket.updated', (ev) => toast(`Vendor ticket ${ev.data.ticket_id} · ${ev.data.status}${ev.data.text ? ': ' + ev.data.text : ''}`));
@@ -1496,6 +1498,21 @@ function resetScene() {
   if (cardAgent) renderCard();
 }
 bus.on('ev:sim.reset', resetScene);
+
+/* a story replay from Helio: recorded events of one incident, played on the scene (shared/replay.js) */
+let replayPace = 1; // agents walk faster in a replay, so a handoff fits in its few seconds
+const replay = createReplay({
+  store, bus,
+  onStart: () => { replayPace = 3; resetScene(); },
+  onStop: () => { replayPace = 1; resetScene(); clock.sync(); refreshAll(); },
+});
+addEventListener('message', (e) => {
+  const m = e.data;
+  if (e.origin !== location.origin || e.source !== parent || !m || m.type !== 'vsf:replay') return;
+  if (m.action === 'start') replay.start();
+  else if (m.action === 'event') replay.event(m.ev);
+  else if (m.action === 'stop') replay.stop();
+});
 
 
 /* ---------------- environmental monitor EMI-01 (weather station) ---------------- */

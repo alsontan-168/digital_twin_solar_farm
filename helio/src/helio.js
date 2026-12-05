@@ -3,7 +3,7 @@
 // Helio has no agents or story of its own: without the platform behind the gateway it says the agents are offline.
 import CSS from './helio.css';
 import {mountAgents,askAgent} from './agents.js';
-import {showStory} from './stories.js';
+import {showStory,leaveStory} from './stories.js';
 import {STORIES,STORY_ORDER} from './story.js';
 
 const $=id=>document.getElementById(id);
@@ -47,7 +47,7 @@ function render(){
   // Helio's Dashboard tab is the dashboard: hide the farm page's own shortcut to it; keep both titles clear of Helio's sidebar button
   frame("tfarm","index.html","Live 3D solar farm","#dashCard,#dashView{display:none!important}#brand{left:72px!important}");
   if(S.tab==="agents")mountAgents();
-  if(S.tab==="story")showStory(S.story);
+  if(S.tab==="story")showStory(S.story);else leaveStory();
   if(S.tab==="dashboard"){
     const known=!!$("tdash"),f=frame("tdash","dashboard.html","Command Centre dashboard","header{padding-left:52px}");
     // the dashboard stops refreshing when its "3D farm" button closes it; tell it when it is shown again

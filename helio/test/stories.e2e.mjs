@@ -38,7 +38,9 @@ before(async () => {
     const send = (status, body) => { res.writeHead(status, {'content-type': 'application/json'}); res.end(JSON.stringify(body)); };
     const body = () => new Promise((r) => { let b = ''; req.on('data', (c) => { b += c; }); req.on('end', () => r(b ? JSON.parse(b) : null)); });
     if (u.pathname === '/helio.html') { res.writeHead(200, {'content-type': 'text/html'}); return res.end(fs.readFileSync(HELIO)); }
-    if (u.pathname === '/index.html' || u.pathname === '/dashboard.html') { res.writeHead(200, {'content-type': 'text/html'}); return res.end('<!doctype html><title>stub</title>'); }
+    // the farm stand-in keeps what Helio sends it, so a test can read the replay it received
+    if (u.pathname === '/index.html') { res.writeHead(200, {'content-type': 'text/html'}); return res.end('<!doctype html><title>farm</title><script>window.got=[];addEventListener("message",(e)=>{if(e.data&&e.data.type==="vsf:replay")window.got.push(e.data)})</script>'); }
+    if (u.pathname === '/dashboard.html') { res.writeHead(200, {'content-type': 'text/html'}); return res.end('<!doctype html><title>stub</title>'); }
     if (u.pathname === '/health') return send(200, {ok: true, status: 'ready', playback});
     if (u.pathname === '/api/v1/incidents') return send(200, {ok: true, data: {items: incidents, next_cursor: null}});
     if (u.pathname === '/agent/feed') return send(200, {items: [...feed].reverse(), next_before: null});
@@ -65,8 +67,9 @@ before(async () => {
 });
 after(async () => { await browser?.close(); server?.close(); });
 
-async function openStory(id) {
+async function openStory(id, {replaySpeed} = {}) {
   const page = await browser.newPage({viewport: {width: 1440, height: 900}});
+  if (replaySpeed) await page.addInitScript((k) => { window.__replaySpeed = k; }, replaySpeed);
   page.errors = []; page.on('pageerror', (e) => page.errors.push(e.message));
   await page.goto(`${base}/helio.html`);
   await page.locator('#boot').waitFor({state: 'detached', timeout: 15000});
@@ -141,5 +144,60 @@ test('the past cases story lists the seven earlier cases', async () => {
   await page.locator('#stCases li').first().waitFor();
   assert.equal(await page.locator('#stCases li').count(), 7);
   assert.match(await page.locator('#stCases').innerText(), /Tree shade, trimmed/);
+  await page.close();
+});
+
+const farmGot = (page) => page.frameLocator('#tfarm').locator('body').evaluate(() => window.got);
+
+test('a story plays over the live 3D farm, not instead of it', async () => {
+  reset();
+  const page = await openStory('dust');
+  assert.equal(await page.locator('#tfarm').isVisible(), true);
+  assert.equal(await page.locator('#stScript').isVisible(), true);
+  assert.equal(await page.locator('#stTalk').isVisible(), true);
+  await page.close();
+});
+
+test('Play the story replays the recorded run on the farm, with the agents talking and the steps ticking', async () => {
+  reset();
+  const page = await openStory('dust', {replaySpeed: 20});
+  await page.getByRole('button', {name: /Play the story/}).click();
+  await page.locator('#stFeed li').first().waitFor();
+  await page.getByRole('button', {name: 'Replay again'}).waitFor({timeout: 15000});
+  const got = await farmGot(page);
+  assert.equal(got[0].action, 'start');
+  const events = got.filter((m) => m.action === 'event').map((m) => m.ev);
+  assert.equal(events[0].type, 'incident.created');
+  assert.equal(events.at(-1).time.slice(11, 16), '11:15');
+  for (let i = 1; i < events.length; i++) assert.ok(events[i].seq > events[i - 1].seq, 'recorded order');
+  assert.deepEqual(await page.locator('#stSteps [data-reached]').evaluateAll((els) => els.map((e) => e.dataset.reached)), ['true', 'true', 'true', 'true', 'true', 'true']);
+  const talk = await page.locator('#stFeed').innerText();
+  assert.match(talk, /Platform Engineer → Field Ops Manager/);
+  assert.match(talk, /Approved:/);
+  assert.doesNotMatch(talk, /and its evidence/);
+  assert.match(await page.locator('#stFarm').innerText(), /11:15/);
+  assert.match(await page.locator('#story').innerText(), /Replay of the 5 Dec run/);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
+test('Back to live stops the replay and gives the farm back its live data', async () => {
+  reset();
+  const page = await openStory('dust', {replaySpeed: 2});
+  await page.getByRole('button', {name: /Play the story/}).click();
+  await page.locator('#stFeed li').first().waitFor();
+  await page.getByRole('button', {name: 'Back to live'}).click();
+  await page.getByRole('button', {name: /Play the story/}).waitFor();
+  assert.equal((await farmGot(page)).at(-1).action, 'stop');
+  await page.close();
+});
+
+test('leaving the story page stops a running replay', async () => {
+  reset();
+  const page = await openStory('dust', {replaySpeed: 2});
+  await page.getByRole('button', {name: /Play the story/}).click();
+  await page.locator('#stFeed li').first().waitFor();
+  await page.click('#tabs button[data-tab=overview]');
+  await page.waitForFunction(() => document.getElementById('tfarm').contentWindow.got.at(-1).action === 'stop');
   await page.close();
 });

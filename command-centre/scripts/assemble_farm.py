@@ -26,7 +26,9 @@ head = head.replace("const $ = (id) => document.getElementById(id);",
                     "import { bus } from '../shared/bus.js';\n"
                     "import { clock, hhmm, dayLabel, tsHHMM, isoLocal, dayStartMs } from '../shared/clock.js';\n"
                     "import { connectEvents, sseState } from '../shared/sse.js';\n"
-                    "import { store, startStore, invState, stringRatio, STATE_LABEL, fmt, agentKey } from '../shared/store.js';\n"
+                    "import { store, startStore, refreshAll, invState, stringRatio, STATE_LABEL, fmt, agentKey } from '../shared/store.js';\n"
+                    "import { createReplay } from '../shared/replay.js';\n"
+                    "import { decisionOf } from '../shared/text.js';\n"
                     "import { clay } from '../shared/avatar.js';\n"
                     "import { createWeatherFx, fxFromWeather, sound } from '../shared/weatherfx.js';\n"
                     "import { chipText, pickToInfo, infoToPick } from '../shared/mapLink.js';")

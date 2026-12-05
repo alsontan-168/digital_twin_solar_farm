@@ -1,0 +1,1032 @@
+{
+ "incident_id": "INC-0002",
+ "recorded": "2026-12-05",
+ "events": [
+  {
+   "seq": 146,
+   "type": "incident.created",
+   "time": "2026-12-05T10:25:00+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "title": "INV-09 strings below baseline",
+    "status": "open",
+    "assignee": "pe"
+   }
+  },
+  {
+   "seq": 147,
+   "type": "anomaly.detected",
+   "time": "2026-12-05T10:25:00+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "anomaly_id": "ANO-0001",
+    "rule": "string_below_baseline",
+    "targets": [
+     "INV-09.PV07",
+     "INV-09.PV08",
+     "INV-09.PV09",
+     "INV-09.PV10",
+     "INV-09.PV11",
+     "INV-09.PV12"
+    ],
+    "started_at": "2026-12-05T10:00:00+08:00",
+    "detected_at": "2026-12-05T10:25:00+08:00",
+    "ended_at": null,
+    "metric": "baseline_ratio",
+    "value": 0.7935269277811907,
+    "threshold": 0.85,
+    "status": "open",
+    "incident_id": "INC-0002"
+   }
+  },
+  {
+   "seq": 149,
+   "type": "agent.status",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "status": "thinking"
+   }
+  },
+  {
+   "seq": 150,
+   "type": "incident.step",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 151,
+   "type": "incident.step",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 152,
+   "type": "incident.updated",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "title": "INV-09 strings below baseline",
+    "status": "awaiting_field",
+    "assignee": "pe"
+   }
+  },
+  {
+   "seq": 153,
+   "type": "incident.step",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Updated INC-0002: awaiting_field."
+   }
+  },
+  {
+   "seq": 154,
+   "type": "incident.step",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "PV07–PV12 (MPPTs 4–6) were at 80% of baseline for six consecutive comparable 5-minute samples (10:00–10:25 MYT); current was ~20% lower than the 12 normal peers at similar voltage, with INV-09 grid-connected, no reported limit or alarms, and no sign of clipping. EMI-01 measured 553.2 W/m² against a 607 W/m² clear-sky model, but no independent irradiance reference was available; estimated baseline loss was 3.3 kWh (MYR 1.00), and soiling leads but needs field confirmation against shading and electrical alternatives."
+   }
+  },
+  {
+   "seq": 155,
+   "type": "handoff",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "from": "pe",
+    "to": "ops",
+    "type": "inspection_request",
+    "summary": "Request a targeted field inspection of INV-09.PV07–PV12 to distinguish suspected soiling from localized shade or an electrical issue; no cleaning or control action requested.",
+    "payload": {
+     "targets": [
+      "INV-09.PV07",
+      "INV-09.PV08",
+      "INV-09.PV09",
+      "INV-09.PV10",
+      "INV-09.PV11",
+      "INV-09.PV12"
+     ],
+     "task_ids": null,
+     "note": "Use timestamped RGB or safe visual inspection with nearby normal strings as controls. Document deposit coverage and any shadow pattern under comparable irradiance; if neither explains the deficit, return for qualified MPPT 4–6 diagnostics. Six comparable samples near 0.80 baseline at similar voltage; baseline loss 3.3 kWh (MYR 1.00) from 10:00–10:25 MYT. Soiling is not confirmed."
+    }
+   }
+  },
+  {
+   "seq": 156,
+   "type": "incident.step",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Handed INC-0002 to ops."
+   }
+  },
+  {
+   "seq": 157,
+   "type": "agent.status",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "status": "thinking"
+   }
+  },
+  {
+   "seq": 158,
+   "type": "incident.step",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 159,
+   "type": "incident.step",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 160,
+   "type": "agent.status",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "status": "idle"
+   }
+  },
+  {
+   "seq": 161,
+   "type": "task.started",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "task_id": "T-0002",
+    "type": "drone_inspection",
+    "targets": [
+     "INV-09.PV07",
+     "INV-09.PV08",
+     "INV-09.PV09",
+     "INV-09.PV10",
+     "INV-09.PV11",
+     "INV-09.PV12"
+    ],
+    "asset_id": "D-02",
+    "incident_id": "INC-0002",
+    "reason": "ANO-0001: PV07–PV12 were at ~80% of baseline for six comparable 5-minute samples, with lower current at similar voltage. Capture timestamped RGB of the six target strings and nearby normally performing strings as visual controls under comparable illumination; document visible deposit coverage and shadow patterns, capture conditions, and frame evidence IDs. Soiling is unconfirmed; inspection only.…",
+    "priority": "medium",
+    "scheduled_for": "2026-12-05T10:25:06+08:00",
+    "est_cost": 0,
+    "currency": "MYR",
+    "status": "in_progress",
+    "eta": "2026-12-05T10:31:06+08:00",
+    "started_at": "2026-12-05T10:25:06+08:00",
+    "completed_at": null,
+    "result": null,
+    "progress": 0,
+    "created_by": "ops",
+    "created_at": "2026-12-05T10:25:06+08:00",
+    "approval_id": null
+   }
+  },
+  {
+   "seq": 162,
+   "type": "incident.step",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "T-0002: in_progress."
+   }
+  },
+  {
+   "seq": 163,
+   "type": "incident.step",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "action",
+    "text": "Dispatched drone D-02 on inspection T-0002 for INV-09.PV07–PV12, with timestamped RGB of affected strings and nearby normal controls requested. The forecast showed 10% rain probability and winds below the drone’s 8 m/s limit; the inspection is in progress, with ETA 10:31:06 MYT."
+   }
+  },
+  {
+   "seq": 164,
+   "type": "agent.status",
+   "time": "2026-12-05T10:25:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "status": "idle"
+   }
+  },
+  {
+   "seq": 166,
+   "type": "task.completed",
+   "time": "2026-12-05T10:31:06+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "task_id": "T-0002",
+    "type": "drone_inspection",
+    "targets": [
+     "INV-09.PV07",
+     "INV-09.PV08",
+     "INV-09.PV09",
+     "INV-09.PV10",
+     "INV-09.PV11",
+     "INV-09.PV12"
+    ],
+    "asset_id": "D-02",
+    "incident_id": "INC-0002",
+    "reason": "ANO-0001: PV07–PV12 were at ~80% of baseline for six comparable 5-minute samples, with lower current at similar voltage. Capture timestamped RGB of the six target strings and nearby normally performing strings as visual controls under comparable illumination; document visible deposit coverage and shadow patterns, capture conditions, and frame evidence IDs. Soiling is unconfirmed; inspection only.…",
+    "priority": "medium",
+    "scheduled_for": "2026-12-05T10:25:06+08:00",
+    "est_cost": 0,
+    "currency": "MYR",
+    "status": "completed",
+    "eta": "2026-12-05T10:31:06+08:00",
+    "started_at": "2026-12-05T10:25:06+08:00",
+    "completed_at": "2026-12-05T10:31:06+08:00",
+    "result": {
+     "finding": "soiling",
+     "coverage": 0.79,
+     "cracks": false,
+     "hotspots": 0,
+     "image_url": null
+    },
+    "progress": 1,
+    "created_by": "ops",
+    "created_at": "2026-12-05T10:25:06+08:00",
+    "approval_id": null
+   }
+  },
+  {
+   "seq": 167,
+   "type": "agent.status",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "status": "thinking"
+   }
+  },
+  {
+   "seq": 168,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 169,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 170,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Task T-0002 status and observed result."
+   }
+  },
+  {
+   "seq": 171,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Drone D-02 inspection T-0002 completed at 10:31:06 MYT and reported surface deposits (soiling) with 79% coverage on the PV07–PV12 inspection scope and no reported cracks or hotspots. No imagery, frame IDs, capture conditions or control comparison were returned; coverage does not quantify production loss, and the hotspot result does not rule out electrical issues."
+   }
+  },
+  {
+   "seq": 172,
+   "type": "approval.requested",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "approval_id": "APR-0001",
+    "subject": {
+     "kind": "task",
+     "id": "T-0003"
+    },
+    "summary": "task T-0003 requests approval.",
+    "approver_role": "mgr",
+    "decision": null
+   }
+  },
+  {
+   "seq": 173,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "T-0003: pending_approval."
+   }
+  },
+  {
+   "seq": 174,
+   "type": "agent.status",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "mgr",
+    "status": "thinking"
+   }
+  },
+  {
+   "seq": 175,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "mgr",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 176,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "action",
+    "text": "Submitted targeted dry-cleaning task T-0003 for INV-09.PV07–PV12 using R-09 (90% battery, assigned to all six strings), based on the soiling finding in T-0002. Approval APR-0001 is pending for the estimated MYR 300 cost; no cleaning has started, and the platform engineer must verify performance independently after completion."
+   }
+  },
+  {
+   "seq": 177,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "mgr",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 178,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "mgr",
+    "kind": "observation",
+    "text": "Task T-0002 status and observed result."
+   }
+  },
+  {
+   "seq": 179,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "mgr",
+    "kind": "observation",
+    "text": "Task T-0003 status and observed result."
+   }
+  },
+  {
+   "seq": 180,
+   "type": "agent.status",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "status": "idle"
+   }
+  },
+  {
+   "seq": 181,
+   "type": "approval.decided",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "approval_id": "APR-0001",
+    "subject": {
+     "kind": "task",
+     "id": "T-0003"
+    },
+    "summary": "task T-0003 requests approval.",
+    "decision": {
+     "by": "mgr",
+     "decision": "approve",
+     "comment": "T-0002 found soiling on INV-09.PV07–PV12; T-0003 costs MYR 300 (within manager authority), with projected 30-day benefit of MYR 384 and 23.4-day payback assuming historical irradiance, full recovery of recoverable losses and unchanged tariff.",
+     "decided_at": "2026-12-05T10:31:07+08:00"
+    }
+   }
+  },
+  {
+   "seq": 182,
+   "type": "task.started",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "task_id": "T-0003",
+    "type": "robot_cleaning",
+    "targets": [
+     "INV-09.PV07",
+     "INV-09.PV08",
+     "INV-09.PV09",
+     "INV-09.PV10",
+     "INV-09.PV11",
+     "INV-09.PV12"
+    ],
+    "asset_id": "R-09",
+    "incident_id": "INC-0002",
+    "reason": "Completed drone inspection T-0002 (D-02) reported soiling with 79% deposit coverage across the inspection scope for INV-09.PV07–PV12; no imagery or control comparison was returned. The coverage figure is not a production-loss estimate. ANO-0001 showed these six strings at ~80% of baseline over six comparable intervals. R-09 is available at 90% battery and assigned to all six targets; the forecast…",
+    "priority": "medium",
+    "scheduled_for": "2026-12-05T10:31:07+08:00",
+    "est_cost": 300,
+    "currency": "MYR",
+    "status": "in_progress",
+    "eta": "2026-12-05T10:44:07+08:00",
+    "started_at": "2026-12-05T10:31:07+08:00",
+    "completed_at": null,
+    "result": null,
+    "progress": 0,
+    "created_by": "ops",
+    "created_at": "2026-12-05T10:31:07+08:00",
+    "approval_id": "APR-0001"
+   }
+  },
+  {
+   "seq": 183,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "mgr",
+    "kind": "observation",
+    "text": "APR-0001: approved."
+   }
+  },
+  {
+   "seq": 184,
+   "type": "agent.status",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "status": "thinking"
+   }
+  },
+  {
+   "seq": 185,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 186,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 187,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Task T-0003 status and observed result."
+   }
+  },
+  {
+   "seq": 188,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "mgr",
+    "kind": "decision",
+    "text": "Approved APR-0001 for targeted robot cleaning T-0003 after completed inspection T-0002 reported soiling on INV-09.PV07–PV12. The MYR 300 cost is within manager authority; projected 30-day benefit is MYR 384 (23.4-day payback) assuming historical irradiance, full recovery of recoverable losses and unchanged tariff; recovery remains unverified."
+   }
+  },
+  {
+   "seq": 189,
+   "type": "agent.status",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "mgr",
+    "status": "idle"
+   }
+  },
+  {
+   "seq": 190,
+   "type": "incident.step",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "APR-0001 was approved, and the platform started robot cleaning task T-0003 with R-09 on INV-09.PV07–PV12 at 10:31:07 MYT (ETA 10:44:07 MYT). Await task completion; the platform engineer will independently verify recovery across all six strings over six consecutive comparable intervals."
+   }
+  },
+  {
+   "seq": 191,
+   "type": "agent.status",
+   "time": "2026-12-05T10:31:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "status": "idle"
+   }
+  },
+  {
+   "seq": 192,
+   "type": "incident.step",
+   "time": "2026-12-05T10:34:25+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "human",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 194,
+   "type": "incident.step",
+   "time": "2026-12-05T10:34:25+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "human",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 198,
+   "type": "incident.step",
+   "time": "2026-12-05T10:35:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 199,
+   "type": "incident.step",
+   "time": "2026-12-05T10:35:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Task T-0002 status and observed result."
+   }
+  },
+  {
+   "seq": 200,
+   "type": "incident.step",
+   "time": "2026-12-05T10:35:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Task T-0003 status and observed result."
+   }
+  },
+  {
+   "seq": 201,
+   "type": "incident.step",
+   "time": "2026-12-05T10:35:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "decision",
+    "text": "Across eight aligned comparable 5-minute samples (10:00–10:35 MYT; EMI-01 499–580 W/m²), PV07–PV12 stayed near 80% of baseline and peers, with lower current at similar voltage on MPPTs 4–6 and no reported limit or active alarm. ANO-0001 remains open; T-0002 reported deposits without imagery or control comparison, and T-0003 is still in progress, so defer attribution and closure until six consecutive comparable post-cleaning samples verify recovery or point to shading/electrical follow-up."
+   }
+  },
+  {
+   "seq": 204,
+   "type": "task.completed",
+   "time": "2026-12-05T10:44:07+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "task_id": "T-0003",
+    "type": "robot_cleaning",
+    "targets": [
+     "INV-09.PV07",
+     "INV-09.PV08",
+     "INV-09.PV09",
+     "INV-09.PV10",
+     "INV-09.PV11",
+     "INV-09.PV12"
+    ],
+    "asset_id": "R-09",
+    "incident_id": "INC-0002",
+    "reason": "Completed drone inspection T-0002 (D-02) reported soiling with 79% deposit coverage across the inspection scope for INV-09.PV07–PV12; no imagery or control comparison was returned. The coverage figure is not a production-loss estimate. ANO-0001 showed these six strings at ~80% of baseline over six comparable intervals. R-09 is available at 90% battery and assigned to all six targets; the forecast…",
+    "priority": "medium",
+    "scheduled_for": "2026-12-05T10:31:07+08:00",
+    "est_cost": 300,
+    "currency": "MYR",
+    "status": "completed",
+    "eta": "2026-12-05T10:44:07+08:00",
+    "started_at": "2026-12-05T10:31:07+08:00",
+    "completed_at": "2026-12-05T10:44:07+08:00",
+    "result": {
+     "cleaned": true,
+     "strings": [
+      "INV-09.PV07",
+      "INV-09.PV08",
+      "INV-09.PV09",
+      "INV-09.PV10",
+      "INV-09.PV11",
+      "INV-09.PV12"
+     ]
+    },
+    "progress": 1,
+    "created_by": "ops",
+    "created_at": "2026-12-05T10:31:07+08:00",
+    "approval_id": "APR-0001"
+   }
+  },
+  {
+   "seq": 205,
+   "type": "agent.status",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "status": "thinking"
+   }
+  },
+  {
+   "seq": 206,
+   "type": "incident.step",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 207,
+   "type": "incident.step",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 208,
+   "type": "incident.step",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Task T-0003 status and observed result."
+   }
+  },
+  {
+   "seq": 209,
+   "type": "incident.step",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "result",
+    "text": "Robot R-09 reported cleaning all six strings INV-09.PV07–PV12 under T-0003 (APR-0001), completed at 10:44:07 MYT. The task result confirms cleaning, not production recovery; the incident remains open for independent verification."
+   }
+  },
+  {
+   "seq": 210,
+   "type": "handoff",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "from": "ops",
+    "to": "pe",
+    "type": "report",
+    "summary": "R-09 completed approved cleaning task T-0003 on all six INV-09.PV07–PV12 strings at 10:44:07 MYT. Please independently verify recovery; the incident remains unresolved.",
+    "payload": {
+     "targets": [
+      "INV-09.PV07",
+      "INV-09.PV08",
+      "INV-09.PV09",
+      "INV-09.PV10",
+      "INV-09.PV11",
+      "INV-09.PV12"
+     ],
+     "task_ids": [
+      "T-0002",
+      "T-0003"
+     ],
+     "note": "Verify each of the six strings reaches at least 0.90 of baseline for six consecutive comparable post-cleaning intervals. T-0003 reports all targets cleaned but provides no performance measurements; T-0002 reported deposits without imagery or control comparisons."
+    }
+   }
+  },
+  {
+   "seq": 211,
+   "type": "incident.step",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "kind": "observation",
+    "text": "Handed INC-0002 to pe."
+   }
+  },
+  {
+   "seq": 212,
+   "type": "agent.status",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "status": "thinking"
+   }
+  },
+  {
+   "seq": 213,
+   "type": "incident.step",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 214,
+   "type": "agent.status",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "ops",
+    "status": "idle"
+   }
+  },
+  {
+   "seq": 215,
+   "type": "incident.step",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 216,
+   "type": "incident.step",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Task T-0003 status and observed result."
+   }
+  },
+  {
+   "seq": 217,
+   "type": "incident.step",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "decision",
+    "text": "T-0003 confirms all six strings were cleaned at 10:44:07 MYT; comparable telemetry through 10:40 still shows 0.80 baseline ratio on each, with no post-cleaning samples yet and ANO-0001 still open. Recovery and cause remain unverified; recheck at 11:15 MYT for six consecutive full comparable 5-minute intervals at ≥0.90 on every string and check anomaly status."
+   }
+  },
+  {
+   "seq": 218,
+   "type": "agent.status",
+   "time": "2026-12-05T10:44:08+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "status": "idle"
+   }
+  },
+  {
+   "seq": 233,
+   "type": "incident.step",
+   "time": "2026-12-05T11:00:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 234,
+   "type": "incident.step",
+   "time": "2026-12-05T11:00:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Task T-0003 status and observed result."
+   }
+  },
+  {
+   "seq": 235,
+   "type": "incident.step",
+   "time": "2026-12-05T11:00:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "At 11:00 MYT, fresh plant AC was 1,420.7 kW vs 1,434.0 kW expected at 655.6 W/m² measured irradiance (649.5 W/m² inferred, not independent GHI); weakest strings were at 0.99 of baseline and 0.98–1.01 of peers. The forecast showed 0–20% cloud and 10% rain, not measured conditions; the meter reconciled and ESS charging tracked schedule. All six INV-09.PV07–PV12 strings reached 1.00 of baseline for three comparable samples from 10:50 to 11:00 after T-0003. This supports soiling but does not exclude transient shade; ANO-0001 remains open and six qualifying samples are needed before declaring sustained recovery."
+   }
+  },
+  {
+   "seq": 255,
+   "type": "anomaly.recovery_progress",
+   "time": "2026-12-05T11:15:00+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "anomaly_id": "ANO-0001",
+    "recovered_targets": [
+     "INV-09.PV07",
+     "INV-09.PV08",
+     "INV-09.PV09",
+     "INV-09.PV10",
+     "INV-09.PV11",
+     "INV-09.PV12"
+    ],
+    "remaining_targets": [],
+    "evidence_at": "2026-12-05T11:15:00+08:00"
+   }
+  },
+  {
+   "seq": 256,
+   "type": "incident.updated",
+   "time": "2026-12-05T11:15:00+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "status": "recovery_observed",
+    "anomaly_id": "ANO-0001"
+   }
+  },
+  {
+   "seq": 258,
+   "type": "agent.status",
+   "time": "2026-12-05T11:15:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "status": "thinking"
+   }
+  },
+  {
+   "seq": 259,
+   "type": "incident.step",
+   "time": "2026-12-05T11:15:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 260,
+   "type": "incident.step",
+   "time": "2026-12-05T11:15:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Incident INC-0002 and its evidence."
+   }
+  },
+  {
+   "seq": 261,
+   "type": "incident.step",
+   "time": "2026-12-05T11:15:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Task T-0003 status and observed result."
+   }
+  },
+  {
+   "seq": 262,
+   "type": "incident.step",
+   "time": "2026-12-05T11:15:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Task T-0002 status and observed result."
+   }
+  },
+  {
+   "seq": 263,
+   "type": "incident.updated",
+   "time": "2026-12-05T11:15:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "title": "INV-09 strings below baseline",
+    "status": "resolved",
+    "assignee": "pe"
+   }
+  },
+  {
+   "seq": 264,
+   "type": "incident.step",
+   "time": "2026-12-05T11:15:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "observation",
+    "text": "Updated INC-0002: resolved."
+   }
+  },
+  {
+   "seq": 265,
+   "type": "incident.step",
+   "time": "2026-12-05T11:15:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "kind": "result",
+    "text": "Verified recovery at 11:15 MYT: after T-0003 completed at 10:44:07, all six INV-09.PV07–PV12 strings recorded 1.00 of baseline (threshold 0.90) in six consecutive comparable 5-minute samples from 10:50 through 11:15, while untreated references PV06 and PV13 stayed at 1.00; ANO-0001 closed with no remaining targets. Resolved as soiling based on deposits reported in T-0002 and selective recovery after cleaning; inspection imagery was unavailable, so transient local shade cannot be fully excluded and should be checked with time-matched target and control images if the pattern recurs."
+   }
+  },
+  {
+   "seq": 266,
+   "type": "agent.status",
+   "time": "2026-12-05T11:15:01+08:00",
+   "incident_id": "INC-0002",
+   "data": {
+    "agent": "pe",
+    "status": "idle"
+   }
+  }
+ ]
+}
